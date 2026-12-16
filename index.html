@@ -418,6 +418,8 @@ input::placeholder { color: var(--soft); }
     if (!s) return;
     s.remove();
     $('#app').classList.add('on');
+    // 첫 화면은 홈이 아니라 "지금 고민이 뭐야?" (닫으면 홈)
+    if (!flow && !run) openFlow('quick');
   }
   $('#splash span').addEventListener('animationend', endSplash);
   setTimeout(endSplash, 2600);
