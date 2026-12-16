@@ -106,6 +106,18 @@ input::placeholder { color: var(--soft); }
   transition: opacity .3s ease, transform .3s ease;
 }
 .item:active { opacity: .45; }
+.item { position: relative; }
+.item .b { flex: 1; padding-right: 44px; }
+.editIco { position: absolute; right: 0; top: 14px; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--ink); color: #fff; }
+.editIco:active { transform: scale(.92); }
+.sheet .head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.sheet .head .editIco { position: static; flex: none; margin-top: -4px; }
+.sheet .elabel { font-size: 12px; color: var(--mute); margin: 22px 0 6px; }
+.sheet .einput { width: 100%; font-size: 17px; padding: 10px 0; border-bottom: 1px solid var(--hair); background: transparent; border-radius: 0; }
+.sheet .einput:focus { border-bottom-color: var(--ink); outline: none; }
+.sheet .erow { display: flex; gap: 14px; align-items: flex-end; }
+.sheet .erow .einput:first-child { flex: 1; }
+.sheet .erow .emin { width: 64px; flex: none; text-align: center; }
 .item .n {
   font-family: var(--light); font-weight: 300; font-size: 54px; line-height: .86;
   width: 34px; flex: none; text-align: left; letter-spacing: -.02em;
@@ -463,6 +475,7 @@ input::placeholder { color: var(--soft); }
             <span class="s">${path}</span>
             ${meta.length ? `<span class="m">${meta.join('  ·  ')}</span>` : ''}
           </span>
+          <span class="editIco" data-edit="${g.id}" role="button" aria-label="수정"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg></span>
         </button>`;
       }).join('');
     }
@@ -488,6 +501,8 @@ input::placeholder { color: var(--soft); }
 
   $('#list').addEventListener('click', e => {
     if (e.target.closest('#make')) return openFlow('create', db.tab);
+    const ed = e.target.closest('[data-edit]');
+    if (ed) return openSheet(ed.dataset.edit, true);
     const item = e.target.closest('.item');
     if (item) openSheet(item.dataset.id);
   });
@@ -821,8 +836,10 @@ input::placeholder { color: var(--soft); }
   let sheetId = null;
   let confirmDelete = false;
 
-  function openSheet(id) {
+  let editing = false;
+  function openSheet(id, edit) {
     sheetId = id;
+    editing = !!edit;
     confirmDelete = false;
     renderSheet();
     const w = $('#sheetWrap');
@@ -843,12 +860,27 @@ input::placeholder { color: var(--soft); }
     const kindLine = g.kind === 'recent'
       ? `최근 · ${daysLeft(g)}일 뒤 자동 삭제`
       : KIND_NAME[g.kind] + (g.doneCount ? ` · 0 × ${g.doneCount}` : '');
+    if (editing) {
+      const rows = g.steps.map((st, i) => `
+        <p class="elabel">${g.steps.length - i}번째 칸${i === 0 ? ' · 첫 행동' : i === g.steps.length - 1 ? ' · 도착점' : ' · 중간 단계'}</p>
+        <div class="erow"><input class="einput" data-ename="${i}" maxlength="80" value="${esc(st.name)}" autocomplete="off"><input class="einput emin" data-emin="${i}" inputmode="numeric" maxlength="3" placeholder="분" value="${st.min ?? ''}" aria-label="시간 제한, 분"></div>`).join('');
+      $('#sheet').innerHTML = `
+        <p class="kind">수정</p>
+        <p class="elabel" style="margin-top:0">고민</p>
+        <input class="einput" id="eWorry" maxlength="80" value="${esc(g.worry)}" autocomplete="off">
+        ${rows}
+        <div class="acts">
+          <button class="primary" id="eSave">저장</button>
+          <button class="act dim" id="eCancel">취소</button>
+        </div>`;
+      return;
+    }
     const moves = ['routine', 'long', 'recent']
       .filter(k => k !== g.kind && k !== 'recent')
       .map(k => `<button class="act" data-move="${k}">${KIND_TO[k]} 옮기기</button>`).join('');
     $('#sheet').innerHTML = `
       <p class="kind">${kindLine}</p>
-      <h3>${esc(g.worry)}</h3>
+      <div class="head"><h3>${esc(g.worry)}</h3><button class="editIco" id="sEdit" aria-label="수정"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg></button></div>
       <div class="ladder">${rungs}</div>
       <div class="acts">
         <button class="primary" id="sRun">${g.doneCount ? '다시 하기' : '시작하기'}</button>
@@ -863,6 +895,23 @@ input::placeholder { color: var(--soft); }
     if (t.closest('[data-close]')) return closeSheet();
     const g = find(sheetId);
     if (!g) return;
+    if (t.closest('#sEdit')) { editing = true; return renderSheet(); }
+    if (t.closest('#eCancel')) { editing = false; return renderSheet(); }
+    if (t.closest('#eSave')) {
+      const w = $('#eWorry').value.trim();
+      const names = [...document.querySelectorAll('[data-ename]')].map(i => i.value.trim());
+      if (!w || names.some(n => !n)) return toast('빈칸이 있어');
+      g.worry = w;
+      document.querySelectorAll('[data-ename]').forEach((inp, i) => {
+        g.steps[i].name = names[i];
+        g.steps[i].min = parseMin((document.querySelector(`[data-emin="${i}"]`) || {}).value || '');
+      });
+      save();
+      editing = false;
+      renderHome();
+      renderSheet();
+      return toast('고쳤어');
+    }
     if (t.closest('#sRun')) { const goal = g; return closeSheet(() => startRun(goal, goal.id)); }
     const mv = t.closest('[data-move]');
     if (mv) {
