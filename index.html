@@ -163,6 +163,7 @@ input::placeholder { color: var(--soft); }
 .bar { display: flex; align-items: center; justify-content: space-between; min-height: 48px; flex: none; }
 .bar button { font-size: 15px; padding: 12px 0; min-width: 44px; }
 .bar button:last-child { text-align: right; }
+.bar .homeBtn { display: flex; justify-content: flex-end; align-items: center; }
 .bar .ticks { display: flex; gap: 6px; }
 .bar .ticks span { width: 16px; height: 1.5px; background: var(--hair); transition: background .3s; }
 .bar .ticks span.on { background: var(--ink); }
@@ -574,7 +575,7 @@ input::placeholder { color: var(--soft); }
       <div class="bar">
         <button id="fBack">${flow.at === 0 ? '' : '이전'}</button>
         <span class="ticks" aria-hidden="true">${ticks}</span>
-        <button id="fClose">닫기</button>
+        <button id="fClose" class="homeBtn" aria-label="홈으로"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 11 12 3.5 20.5 11"/><path d="M5.5 9.5V20h13V9.5"/></svg></button>
       </div>
       <div class="stage enter">${body}</div>`;
 
