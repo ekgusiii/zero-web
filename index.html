@@ -291,13 +291,6 @@ input::placeholder { color: var(--soft); }
   transition: opacity .9s ease, filter .9s ease, transform 1.1s var(--ease);
 }
 .erase.go span { opacity: 0; filter: blur(9px); transform: translateY(-10px) scale(1.08); }
-.gone {
-  margin-top: 4px; font-family: var(--serif); font-style: italic;
-  font-size: 22px; color: var(--ink); letter-spacing: .02em;
-  opacity: 0; transform: translateY(6px);
-  transition: opacity 1.4s ease, transform 1.4s var(--ease), letter-spacing 2.4s var(--ease);
-}
-.gone.on { opacity: 1; transform: none; letter-spacing: .06em; }
 
 .rbottom { flex: none; min-height: 66px; }
 .rbottom.enter { animation: rise .6s var(--ease); }
@@ -397,7 +390,6 @@ input::placeholder { color: var(--soft); }
   const RECENT_DAYS = 7;
   const KIND_NAME = { routine: '루틴', long: '장기', recent: '최근' };
   const KIND_TO = { routine: '루틴으로', long: '장기로', recent: '최근으로' };
-  const GONE_LINES = ['it’s gone.', 'and then, nothing.', 'nothing left.', 'gone, quietly.', 'it was never that heavy.'];
 
   const db = load();
 
@@ -843,7 +835,6 @@ input::placeholder { color: var(--soft); }
         <div class="track" id="rTrack" aria-hidden="true"></div>
         <div class="timer" id="rTimer"></div>
         <p class="erase hidden" id="rErase"></p>
-        <p class="gone" id="rGone"></p>
       </div>
       <div class="rbottom" id="rBottom"><button class="primary" id="rDone">했어</button></div>`;
     paintRun(false);
@@ -892,7 +883,7 @@ input::placeholder { color: var(--soft); }
     finish();
   }
 
-  // 0이 되면: 단계가 사라지고, 고민 문장이 한 글자씩 지워지고, 영어 한 줄만 남는다.
+  // 0이 되면: 단계가 사라지고, 고민 문장이 한 글자씩 지워지고, 0만 남는다.
   function finish() {
     run.phase = 'erasing';
     stopTimer();
@@ -928,12 +919,8 @@ input::placeholder { color: var(--soft); }
     const eraseEnd = 2000 + n * per + 900;
     setTimeout(() => {
       erase.classList.add('hidden');
-      const gone = $('#rGone');
-      gone.textContent = GONE_LINES[Math.floor(Math.random() * GONE_LINES.length)];
-      void gone.offsetWidth;
-      gone.classList.add('on');
     }, eraseEnd);
-    setTimeout(() => { if (run) { run.phase = 'done'; renderEnd(); } }, eraseEnd + 1500);
+    setTimeout(() => { if (run) { run.phase = 'done'; renderEnd(); } }, eraseEnd + 500);
   }
 
   function renderEnd() {
