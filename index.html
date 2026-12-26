@@ -203,6 +203,22 @@ input::placeholder { color: var(--soft); }
 .limit input:focus { border-bottom-color: var(--ink); }
 .limit em { font-style: normal; font-size: 12.5px; color: var(--soft); }
 .go { margin-top: 38px; }
+
+/* ── 음성 입력 ─────────────────────── */
+.fieldwrap { margin-top: 40px; display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--ink); }
+.fieldwrap .field { margin-top: 0; border-bottom: 0; flex: 1; min-width: 0; }
+.mic { flex: none; width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+.mic:active { background: var(--hair); }
+.voice { margin-top: 18px; display: flex; align-items: center; gap: 14px; }
+.voice button { flex: none; width: 48px; height: 48px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+.voice .vx { border: 1px solid var(--hair); }
+.voice .vok { background: var(--ink); color: #fff; }
+.voice button:active { transform: scale(.94); }
+.voice button:disabled { opacity: .16; }
+.wave { flex: 1; min-width: 0; height: 32px; display: flex; align-items: center; justify-content: space-between; overflow: hidden; }
+.wave i { width: 2px; height: 3px; border-radius: 2px; background: var(--ink); transition: height .12s ease; }
+.vstate { margin-top: 10px; text-align: center; font-size: 13px; color: var(--mute); line-height: 1.5; min-height: 20px; }
+.stage.listening .limit, .stage.listening .go, .stage.listening .mic { visibility: hidden; }
 .go .ghost { display: block; margin: 6px auto 0; }
 
 /* 중간 단계 고르기 */
@@ -426,6 +442,138 @@ input::placeholder { color: var(--soft); }
     }, 280);
   }
 
+  // ── 음성 입력 ─────────────────────────
+  // 지피티 받아쓰기 방식: 누르면 듣기 → 취소/확인 → 글자를 고친 뒤 직접 '다음'.
+  // 말을 잠깐 멈춰도 끝내지 않고, 자동으로 넘어가지 않는다.
+  const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const TOUCH = navigator.maxTouchPoints > 1;
+  const VOICE_MAX = 60000;
+  const ICON = {
+    mic: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>',
+    x: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+    ok: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'
+  };
+  const VOICE_ERROR = {
+    'not-allowed': '마이크가 꺼져 있어. 설정에서 마이크를 허용해 줘.',
+    'service-not-allowed': '설정에서 Siri 또는 받아쓰기를 켜 줘.',
+    'audio-capture': '마이크를 찾지 못했어.',
+    'network': '인터넷 연결을 확인해 줘.',
+    'language-not-supported': '이 기기는 한국어 음성인식을 지원하지 않아.'
+  };
+
+  let voice = null;
+  const joinText = (a, b) => [a.trim(), b.trim()].filter(Boolean).join(' ');
+
+  function startVoice() {
+    const input = $('#fText');
+    if (!Speech || !input || voice) return;
+    const stage = input.closest('.stage');
+    input.blur();               // 키보드는 내리고
+    input.readOnly = true;      // 듣는 동안은 잠근다
+    stage.classList.add('listening');
+
+    const box = document.createElement('div');
+    box.innerHTML = `
+      <div class="voice">
+        <button class="vx" id="vCancel" aria-label="음성 입력 취소">${ICON.x}</button>
+        <span class="wave" aria-hidden="true">${'<i></i>'.repeat(36)}</span>
+        <button class="vok" id="vOk" aria-label="음성 입력 완료">${ICON.ok}</button>
+      </div>
+      <p class="vstate" role="status">마이크 여는 중</p>`;
+    input.closest('.fieldwrap').after(box);
+
+    const v = voice = {
+      input, stage, box, original: input.value, heard: '', session: '',
+      rec: null, stopping: false, energy: 0, quick: 0, timers: []
+    };
+    const bars = box.querySelectorAll('.wave i');
+    const levels = Array(bars.length).fill(0);
+    // 파형은 말이 인식될 때 움직인다. (아이패드는 마이크를 두 곳에서 동시에 열면 인식이 끊긴다)
+    v.timers.push(setInterval(() => {
+      levels.shift();
+      levels.push(v.energy > .05 ? v.energy * (.35 + Math.random() * .65) : 0);
+      v.energy *= .82;
+      bars.forEach((b, i) => { b.style.height = `${3 + levels[i] * 27}px`; });
+    }, 90));
+    v.timers.push(setTimeout(() => stopVoice(), VOICE_MAX));
+    listen(v);
+  }
+
+  function voiceState(v, text) { v.box.querySelector('.vstate').textContent = text; }
+
+  function listen(v) {
+    const rec = v.rec = new Speech();
+    const began = Date.now();
+    rec.lang = 'ko-KR';
+    rec.interimResults = true;
+    rec.continuous = !TOUCH;    // 터치 기기의 연속 모드는 불안정해서, 짧게 듣고 이어 붙인다
+    rec.maxAlternatives = 1;
+    v.session = '';
+
+    rec.onstart = () => { if (voice === v && !v.stopping) voiceState(v, '듣고 있어'); };
+    rec.onspeechstart = () => { v.energy = 1; };
+    rec.onresult = e => {
+      if (voice !== v) return;
+      // 결과 전체를 매번 다시 조립해야 같은 말이 두 번 붙지 않는다
+      v.session = Array.from(e.results, r => r[0].transcript.trim()).join(' ');
+      v.energy = 1;
+      v.input.value = joinText(v.original, joinText(v.heard, v.session));
+      v.input.scrollLeft = v.input.scrollWidth;
+    };
+    rec.onerror = e => {
+      if (voice !== v || e.error === 'no-speech' || e.error === 'aborted') return;
+      endVoice(true);
+      toast(VOICE_ERROR[e.error] || '음성인식이 잠깐 안 돼. 다시 눌러 줘.');
+    };
+    rec.onend = () => {
+      if (voice !== v) return;
+      v.heard = joinText(v.heard, v.session);
+      v.session = '';
+      if (v.stopping) return endVoice(true);
+      // 바로 끊기기를 반복하면 무한 재시작을 멈춘다
+      v.quick = Date.now() - began < 400 ? v.quick + 1 : 0;
+      if (v.quick >= 4) { endVoice(true); return toast('음성인식을 시작하지 못했어'); }
+      listen(v);
+    };
+    try { rec.start(); } catch (_) { endVoice(true); toast('음성인식을 시작하지 못했어'); }
+  }
+
+  // 확인: 마지막 말까지 받아 적은 뒤에 끝낸다
+  function stopVoice() {
+    const v = voice;
+    if (!v || v.stopping) return;
+    v.stopping = true;
+    voiceState(v, '받아 적는 중');
+    v.box.querySelector('#vOk').disabled = true;
+    v.timers.push(setTimeout(() => { if (voice === v) endVoice(true); }, 1500));
+    try { v.rec.stop(); } catch (_) { endVoice(true); }
+  }
+
+  // keep=false 면 말하기 전 상태로 되돌린다
+  function endVoice(keep) {
+    const v = voice;
+    if (!v) return;
+    voice = null;
+    v.timers.forEach(t => { clearTimeout(t); clearInterval(t); });
+    if (v.rec) { try { v.rec.abort(); } catch (_) {} }
+    let value = v.original;
+    if (keep) {
+      const spoken = joinText(v.heard, v.session).replace(/[.。]+$/, '');
+      value = joinText(v.original, spoken);
+      if (!spoken) toast('들리지 않았어. 다시 말해 줘.');
+      else if (value.length > v.input.maxLength) toast(`${v.input.maxLength}자까지만 담았어`);
+      value = value.slice(0, v.input.maxLength);
+    }
+    v.input.value = value;
+    v.input.readOnly = false;
+    v.input.scrollLeft = v.input.scrollWidth;
+    v.box.remove();
+    v.stage.classList.remove('listening');
+    const nextBtn = $('#fNext');
+    if (nextBtn) nextBtn.disabled = !value.trim();
+  }
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') endVoice(true); });
+
   // ── 스플래시 ─────────────────────────
   function endSplash() {
     const s = $('#splash');
@@ -543,6 +691,7 @@ input::placeholder { color: var(--soft); }
   };
 
   function renderFlow() {
+    endVoice(false);
     const el = $('#flow');
     const steps = flowSteps();
     const key = steps[flow.at];
@@ -560,7 +709,10 @@ input::placeholder { color: var(--soft); }
       body = `
         <h2 class="q">${Q.q}</h2>
         <p class="hint">${Q.hint}</p>
-        <input id="fText" class="field" type="text" enterkeyhint="next" autocomplete="off" maxlength="80" placeholder="${esc(Q.ph)}" value="${esc(value)}">
+        <div class="fieldwrap">
+          <input id="fText" class="field" type="text" enterkeyhint="next" autocomplete="off" maxlength="80" placeholder="${esc(Q.ph)}" value="${esc(value)}">
+          ${Speech ? `<button class="mic" id="vMic" aria-label="말로 입력하기">${ICON.mic}</button>` : ''}
+        </div>
         ${limit}
         <div class="go"><button class="primary" id="fNext" ${value.trim() ? '' : 'disabled'}>다음</button></div>`;
     } else if (key === 'choice') {
@@ -616,6 +768,7 @@ input::placeholder { color: var(--soft); }
     }
   }
   function next() {
+    if (voice) return;
     const text = $('#fText');
     if (text && !text.value.trim()) return;
     collect();
@@ -625,6 +778,10 @@ input::placeholder { color: var(--soft); }
 
   $('#flow').addEventListener('click', e => {
     const t = e.target;
+    if (t.closest('#vMic')) return startVoice();
+    if (t.closest('#vCancel')) return endVoice(false);
+    if (t.closest('#vOk')) return stopVoice();
+    if (t.closest('#fClose, #fBack')) endVoice(false);
     if (t.closest('#fClose')) { flow = null; return closeLayer($('#flow')); }
     if (t.closest('#fBack') && flow.at > 0) { collect(); flow.at--; return renderFlow(); }
     if (t.closest('#fNext')) return next();
