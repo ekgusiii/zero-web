@@ -309,6 +309,8 @@ input::placeholder { color: var(--soft); }
 }
 .erase.go span { opacity: 0; filter: blur(9px); transform: translateY(-10px) scale(1.08); }
 
+.ralarm { margin-top: 14px; font-size: 13px; color: var(--mute); padding: 10px 14px; border: 1px solid var(--hair); border-radius: 999px; }
+.ralarm.on { color: var(--ink); border-color: var(--ink); }
 .rbottom { flex: none; min-height: 66px; }
 .rbottom.enter { animation: rise .6s var(--ease); }
 
@@ -842,8 +844,80 @@ input::placeholder { color: var(--soft); }
   function saveRun() {
     const { goal, savedId, idx, left, endsAt, paused } = run;
     try { localStorage.setItem(RUN_KEY, JSON.stringify({ goal, savedId, idx, left, endsAt, paused })); } catch (_) {}
+    syncPush();
   }
-  function clearRun() { try { localStorage.removeItem(RUN_KEY); } catch (_) {} }
+  function clearRun() {
+    try { localStorage.removeItem(RUN_KEY); } catch (_) {}
+    syncPush(true);
+  }
+
+  // ── 알림 (앱을 꺼도 오게: 서버에 끝나는 시각을 예약) ──
+  const PUSH_URL = 'https://tqfxkezujdgpnseltroe.supabase.co/functions/v1/zero-push';
+  const PUSH_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRxZnhrZXp1amRncG5zZWx0cm9lIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgyMjUxMTksImV4cCI6MjExMzgwMTExOX0.cCFoQ0xSgd-zzy3S0umPj4t-Ho1Qspvgsx9T0nzJ9MY';   // 공개용 키
+  const PUSH_KEY = 'zero.web.push';
+  const pushOk = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+  let pushReg = null, pushPublic = null, pushChain = Promise.resolve();
+  const pushOn = () => { try { return pushOk && Notification.permission === 'granted' && localStorage.getItem(PUSH_KEY) === '1'; } catch (_) { return false; } };
+
+  async function pushCall(body) {
+    const res = await fetch(PUSH_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${PUSH_ANON}` },
+      body: JSON.stringify(body),
+      keepalive: true,
+    });
+    if (!res.ok) throw new Error('push ' + res.status);
+    return res.json();
+  }
+  // 구독 창은 누른 순간 바로 떠야 해서 필요한 것을 미리 받아 둔다.
+  async function preparePush() {
+    if (!pushOk) return;
+    pushReg = await navigator.serviceWorker.ready;
+    const { publicKey } = await pushCall({ action: 'key' });
+    const b64 = publicKey.replace(/-/g, '+').replace(/_/g, '/');
+    pushPublic = Uint8Array.from(atob(b64 + '='.repeat((4 - b64.length % 4) % 4)), c => c.charCodeAt(0));
+  }
+  // 지금 상태에 맞게 예약을 통째로 바꾼다. 순서가 뒤바뀌지 않게 줄 세운다.
+  function syncPush(clear) {
+    if (!pushOn()) return;
+    const jobs = [];
+    if (!clear && run && !run.paused && run.endsAt) {
+      jobs.push({ at: run.endsAt, title: 'ZERO', body: `‘${run.goal.steps[run.idx].name}’ 시간이 다 됐어.` });
+    }
+    pushChain = pushChain.then(async () => {
+      const reg = await navigator.serviceWorker.ready;
+      const sub = await reg.pushManager.getSubscription();
+      if (sub) await pushCall({ action: 'schedule', subscription: sub.toJSON(), jobs });
+    }).catch(() => { if (jobs.length) toast('알림 예약이 안 됐어'); });
+  }
+  function paintAlarm() {
+    const b = $('#rAlarm');
+    if (!b) return;
+    b.textContent = pushOn() ? '알림 켜짐' : '알림 켜기';
+    b.classList.toggle('on', pushOn());
+    b.classList.toggle('hidden', !run.goal.steps[run.idx].min);
+  }
+  async function toggleAlarm() {
+    if (!pushOk) {
+      const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      return toast(ios && !navigator.standalone ? '공유 → 홈 화면에 추가한 뒤 켤 수 있어' : '이 브라우저는 알림을 못 받아');
+    }
+    if (pushOn()) {
+      syncPush(true);
+      try { localStorage.removeItem(PUSH_KEY); } catch (_) {}
+      return paintAlarm();
+    }
+    if (!pushReg || !pushPublic) { preparePush().catch(() => {}); return toast('준비 중이야. 한 번 더 눌러 줘'); }
+    try {
+      await pushReg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: pushPublic });
+      localStorage.setItem(PUSH_KEY, '1');
+      syncPush();
+      toast('앱을 꺼도 알려 줄게');
+    } catch (_) {
+      toast(Notification.permission === 'denied' ? '설정에서 ZERO 알림을 허용해 줘' : '알림을 켜지 못했어');
+    }
+    if (run) paintAlarm();
+  }
   // left: 멈췄을 때 남은 시간, endsAt: 가고 있을 때 끝나는 시각
   function beginStep() {
     const m = run.goal.steps[run.idx].min;
@@ -889,6 +963,7 @@ input::placeholder { color: var(--soft); }
         <div class="rstep" id="rStep"></div>
         <div class="track" id="rTrack" aria-hidden="true"></div>
         <div class="timer" id="rTimer"></div>
+        <button class="ralarm" id="rAlarm"></button>
         <p class="erase hidden" id="rErase"></p>
       </div>
       <div class="rbottom" id="rBottom"><button class="primary" id="rDone">했어</button></div>`;
@@ -909,6 +984,7 @@ input::placeholder { color: var(--soft); }
     const st = $('#rStep');
     st.textContent = step.name;
     $('#rCount').textContent = `${g.steps.length}단계 중 ${run.idx + 1}번째`;
+    paintAlarm();
     if (animate) { st.classList.remove('tick'); void st.offsetWidth; st.classList.add('tick'); }
     $('#rTrack').innerHTML = g.steps.map((_, i) =>
       `<span class="${i < run.idx ? 'done' : i === run.idx ? 'now' : ''}"></span>`).join('');
@@ -949,7 +1025,7 @@ input::placeholder { color: var(--soft); }
     run.phase = 'erasing';
     stopTimer();
     clearRun();
-    ['#rCount', '#rStep', '#rTrack', '#rTimer', '#rWorry', '#rQuit', '#rPause'].forEach(s => $(s).classList.add('fade'));
+    ['#rCount', '#rStep', '#rTrack', '#rTimer', '#rWorry', '#rQuit', '#rPause', '#rAlarm'].forEach(s => $(s).classList.add('fade'));
     const bottom = $('#rBottom');
     // 아래 선택지가 나타날 자리를 미리 잡아 두어 0이 흔들리지 않게 한다.
     bottom.style.minHeight = run.savedId ? '66px' : '214px';
@@ -974,6 +1050,7 @@ input::placeholder { color: var(--soft); }
       $('#rStep').classList.add('hidden');
       $('#rTrack').classList.add('hidden');
       $('#rTimer').classList.add('hidden');
+      $('#rAlarm').classList.add('hidden');
       erase.classList.remove('hidden');
       erase.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 600, easing: 'ease' });
       $('#rNum').classList.add('zero');
@@ -1028,6 +1105,7 @@ input::placeholder { color: var(--soft); }
     if (!run) return;
     if (t.closest('#rDone')) return stepDone();
     if (t.closest('#rPause')) return togglePause();
+    if (t.closest('#rAlarm')) return toggleAlarm();
     if (t.closest('#rQuit') && run.phase === 'running') {
       // 바로 시작하기를 도중에 그만두면 적은 내용은 최근에 남겨 둔다.
       if (!run.savedId) {
@@ -1187,7 +1265,7 @@ input::placeholder { color: var(--soft); }
   });
 
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
-    window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+    window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(preparePush).catch(() => {}));
   }
 })();
 </script>
