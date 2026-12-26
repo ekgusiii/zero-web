@@ -112,15 +112,26 @@ input::placeholder { color: var(--soft); }
 .editIco:active { opacity: .35; }
 .sheet .head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .sheet .head .editIco { position: static; flex: none; margin-top: -4px; }
-.sheet .elabel { font-size: 12px; color: var(--mute); margin: 22px 0 6px; }
-.sheet .einput { width: 100%; font-size: 17px; padding: 10px 0; border-bottom: 1px solid var(--hair); background: transparent; border-radius: 0; }
-.sheet .einput:focus { border-bottom-color: var(--ink); outline: none; }
-.sheet .erow { display: flex; gap: 14px; align-items: flex-end; }
-.sheet .erow .einput:first-child { flex: 1; }
-.sheet .erow .emin { width: 64px; flex: none; text-align: center; }
-.sheet .stepbtn { display: block; font-size: 14px; color: var(--mute); padding: 12px 0; }
-.sheet .stepbtn.add { width: 100%; margin-top: 20px; border: 1px dashed var(--soft); border-radius: 14px; }
-.sheet .stepbtn.del { margin-left: auto; padding-bottom: 0; }
+.sheet.editing { max-height: 94dvh; padding-top: 14px; }
+.etop { display: flex; align-items: center; justify-content: space-between; font-size: 14px; color: var(--mute); min-height: 44px; }
+.etop button { color: var(--mute); font-size: 15px; padding: 10px 16px 10px 0; }
+.eworry { width: 100%; margin-top: 8px; text-align: center; font-size: 21px; font-weight: 700; padding: 8px 0; border-bottom: 1px solid transparent; }
+.eworry:focus { border-bottom-color: var(--ink); }
+.path { position: relative; margin-top: 14px; }
+.path::before { content: ""; position: absolute; left: 25.5px; top: 42px; bottom: 42px; width: 1px; background: #d8d8d8; }
+.node { position: relative; display: flex; align-items: center; gap: 18px; min-height: 84px; }
+.node .dot { flex: none; width: 52px; height: 52px; border-radius: 50%; border: 1px solid var(--ink); background: #fff; display: flex; align-items: center; justify-content: center; font-family: var(--light); font-weight: 300; font-size: 28px; }
+.node .mid { flex: 1; min-width: 0; }
+.node .ename { width: 100%; font-size: 18px; padding: 6px 0; border-bottom: 1px solid transparent; text-overflow: ellipsis; }
+.node .ename:focus { border-bottom-color: var(--ink); }
+.node .chip { flex: none; display: flex; align-items: center; background: #f3f3f3; border-radius: 999px; padding: 6px 12px; font-size: 13px; color: #555; }
+.node .chip input { width: 3ch; text-align: right; font-size: 13px; }
+.node .del { font-size: 12.5px; color: var(--mute); padding: 4px 0; }
+.node.add { width: 100%; min-height: 60px; text-align: left; font-size: 14px; color: var(--mute); }
+.node.add .dot { width: 40px; height: 40px; margin: 0 6px; border: 1px dashed var(--soft); color: var(--mute); font-size: 24px; }
+.node.zero .dot { background: var(--ink); color: #fff; }
+.node.zero .mid { font-size: 18px; font-weight: 700; }
+.efoot { position: sticky; bottom: 0; background: #fff; padding-top: 14px; }
 .item .n {
   font-family: var(--light); font-weight: 300; font-size: 54px; line-height: .86;
   width: 34px; flex: none; text-align: left; letter-spacing: -.02em;
@@ -1078,23 +1089,27 @@ input::placeholder { color: var(--soft); }
     const kindLine = g.kind === 'recent'
       ? `최근 · ${daysLeft(g)}일 뒤 자동 삭제`
       : KIND_NAME[g.kind] + (g.doneCount ? ` · 0 × ${g.doneCount}` : '');
+    $('#sheet').classList.toggle('editing', editing);
     if (editing) {
       if (!draft) draft = { worry: g.worry, steps: g.steps.map(st => ({ ...st })) };
       const len = draft.steps.length;
-      const rows = draft.steps.map((st, i) => `
-        ${len === 2 && i === 1 ? '<button class="stepbtn add" id="eAdd">+ 중간 단계 추가</button>' : ''}
-        ${len === 3 && i === 1 ? '<button class="stepbtn del" id="eRemove" aria-label="중간 단계 빼기">− 빼기</button>' : ''}
-        <p class="elabel"${len === 3 && i === 1 ? ' style="margin-top:0"' : ''}>${len - i}번째 칸${i === 0 ? ' · 첫 행동' : i === len - 1 ? ' · 도착점' : ' · 중간 단계'}</p>
-        <div class="erow"><input class="einput" data-ename="${i}" maxlength="80" value="${esc(st.name)}" autocomplete="off"><input class="einput emin" data-emin="${i}" inputmode="numeric" maxlength="3" placeholder="분" value="${st.min ?? ''}" aria-label="시간 제한, 분"></div>`).join('');
+      const nodes = draft.steps.map((st, i) => `
+        ${len === 2 && i === 1 ? '<button class="node add" id="eAdd"><span class="dot">+</span>중간 단계</button>' : ''}
+        <div class="node">
+          <span class="dot">${len - i}</span>
+          <span class="mid">
+            <input class="ename" data-ename="${i}" maxlength="80" value="${esc(st.name)}" autocomplete="off" placeholder="${i === 0 ? '첫 행동' : i === len - 1 ? '도착점' : '중간 단계'}" aria-label="${len - i}번째 칸">
+            ${len === 3 && i === 1 ? '<button class="del" id="eRemove">− 빼기</button>' : ''}
+          </span>
+          <label class="chip"><input data-emin="${i}" inputmode="numeric" maxlength="3" placeholder="–" value="${st.min ?? ''}" aria-label="시간 제한, 분">분</label>
+        </div>`).join('');
       $('#sheet').innerHTML = `
-        <p class="kind">수정</p>
-        <p class="elabel" style="margin-top:0">고민</p>
-        <input class="einput" id="eWorry" maxlength="80" value="${esc(draft.worry)}" autocomplete="off">
-        ${rows}
-        <div class="acts">
-          <button class="primary" id="eSave">저장</button>
-          <button class="act dim" id="eCancel">취소</button>
-        </div>`;
+        <div class="etop"><button id="eCancel">취소</button><span>수정</span></div>
+        <input class="eworry" id="eWorry" maxlength="80" value="${esc(draft.worry)}" autocomplete="off" aria-label="고민">
+        <div class="path">${nodes}
+          <div class="node zero"><span class="dot">0</span><span class="mid">끝</span></div>
+        </div>
+        <div class="efoot"><button class="primary" id="eSave">저장</button></div>`;
       return;
     }
     const moves = ['routine', 'long', 'recent']
