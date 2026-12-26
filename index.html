@@ -232,6 +232,16 @@ input::placeholder { color: var(--soft); }
 .choice .n { font-family: var(--light); font-weight: 300; font-size: 58px; line-height: .9; width: 40px; }
 .choice .t { font-size: 17px; line-height: 1.45; }
 .choice .t small { display: block; font-size: 13px; color: var(--mute); margin-top: 3px; }
+/* 기본 선택(2)은 크게, 추가(3)는 작게 */
+.choice .n { width: 54px; flex: none; text-align: center; }
+.choice[data-mid="no"] { padding-top: 42px; padding-bottom: 42px; }
+.choice[data-mid="no"] .n { font-size: 90px; }
+.choice[data-mid="no"] .t { font-size: 22px; }
+.choice[data-mid="no"] .t small { font-size: 15px; margin-top: 5px; }
+.choice[data-mid="yes"] { padding-top: 12px; padding-bottom: 12px; border-radius: 18px; }
+.choice[data-mid="yes"] .n { font-size: 36px; }
+.choice[data-mid="yes"] .t { font-size: 15px; }
+.choice[data-mid="yes"] .t small { font-size: 12px; margin-top: 1px; }
 
 /* 확인 */
 .recap-worry { font-size: 15px; color: var(--mute); line-height: 1.5; }
