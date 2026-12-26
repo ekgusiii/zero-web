@@ -126,7 +126,11 @@ input::placeholder { color: var(--soft); }
 .node .ename:focus { border-bottom-color: var(--ink); }
 .node .chip { flex: none; display: flex; align-items: center; background: #f3f3f3; border-radius: 999px; padding: 6px 12px; font-size: 13px; color: #555; }
 .node .chip input { width: 3ch; text-align: right; font-size: 13px; }
-.node .del { font-size: 12.5px; color: var(--mute); padding: 4px 0; }
+.node.swipe { touch-action: pan-y; transition: padding-right .35s var(--ease); }
+.node.swipe.drag, .node.swipe.drag .sdel { transition: none; }
+.node .sdel { position: absolute; right: 0; top: 50%; margin-top: -24px; width: 48px; height: 48px; border-radius: 50%; background: #f3f3f3; color: var(--ink); display: flex; align-items: center; justify-content: center; opacity: 0; transform: scale(.7); pointer-events: none; transition: opacity .3s, transform .3s var(--ease); }
+.node.swipe.open { padding-right: 60px; }
+.node.swipe.open .sdel { opacity: 1; transform: none; pointer-events: auto; }
 .node.add { width: 100%; min-height: 60px; text-align: left; font-size: 14px; color: var(--mute); }
 .node.add .dot { width: 40px; height: 40px; margin: 0 6px; border: 1px dashed var(--soft); color: var(--mute); font-size: 24px; }
 .node.zero .dot { background: var(--ink); color: #fff; }
@@ -1159,6 +1163,75 @@ input::placeholder { color: var(--soft); }
     setTimeout(() => { w.classList.add('hidden'); after && after(); }, 320);
     sheetId = null;
   }
+  // 중간 단계는 왼쪽으로 밀면 휴지통이 나온다.
+  const SWIPE_W = 60, HINT_KEY = 'zero.web.swipehint';
+  const TRASH_BTN = '<button class="sdel" id="eRemove" aria-label="중간 단계 빼기"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V5h6v2M6.5 7l1 12h9l1-12M10 11v5M14 11v5"/></svg></button>';
+  let swipe = null, swiped = false, peekTimers = [];
+  function stopPeek() { peekTimers.forEach(clearTimeout); peekTimers = []; }
+  // 처음 세 번은 살짝 밀렸다 돌아오며 밀 수 있다는 걸 보여 준다.
+  function peekSwipe() {
+    stopPeek();
+    const row = $('#sheet .node.swipe');
+    if (!row) return;
+    let n = 0;
+    try { n = Number(localStorage.getItem(HINT_KEY)) || 0; } catch (_) {}
+    if (n >= 3) return;
+    peekTimers = [
+      setTimeout(() => {
+        row.classList.add('open');
+        try { localStorage.setItem(HINT_KEY, n + 1); } catch (_) {}
+      }, 600),
+      setTimeout(() => row.classList.remove('open'), 1700),
+    ];
+  }
+  function moveSwipe(row, x) {
+    const p = x / SWIPE_W, b = row.querySelector('.sdel');
+    row.style.paddingRight = x + 'px';
+    b.style.opacity = p;
+    b.style.transform = `scale(${.7 + .3 * p})`;
+  }
+  $('#sheet').addEventListener('pointerdown', e => {
+    swiped = false;
+    const row = $('#sheet .node.swipe');
+    if (!row || e.target.closest('.sdel')) return;
+    stopPeek();
+    if (!row.contains(e.target)) return row.classList.remove('open');
+    swipe = { row, id: e.pointerId, x: e.clientX, y: e.clientY, from: row.classList.contains('open') ? SWIPE_W : 0, at: 0, on: false };
+  });
+  $('#sheet').addEventListener('pointermove', e => {
+    if (!swipe || e.pointerId !== swipe.id) return;
+    const dx = e.clientX - swipe.x, dy = e.clientY - swipe.y;
+    if (!swipe.on) {
+      if (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(dy)) return;
+      swipe.on = true;
+      swipe.row.classList.add('drag');
+      swipe.row.setPointerCapture(e.pointerId);
+      if (document.activeElement) document.activeElement.blur();
+    }
+    swipe.at = Math.max(0, Math.min(SWIPE_W, swipe.from - dx));
+    moveSwipe(swipe.row, swipe.at);
+  });
+  function endSwipe(e) {
+    if (!swipe || e.pointerId !== swipe.id) return;
+    const { row, on, at } = swipe;
+    swipe = null;
+    if (!on) return;
+    swiped = true;
+    row.classList.remove('drag');
+    row.classList.toggle('open', at > SWIPE_W / 2);
+    row.style.paddingRight = '';
+    row.querySelector('.sdel').removeAttribute('style');
+  }
+  $('#sheet').addEventListener('pointerup', endSwipe);
+  $('#sheet').addEventListener('pointercancel', endSwipe);
+  // 민 직후의 클릭은 글자 칸을 열지 않는다
+  $('#sheet').addEventListener('click', e => {
+    if (swiped) { swiped = false; e.preventDefault(); e.stopPropagation(); }
+  }, true);
+  $('#sheet').addEventListener('focusin', e => {
+    if (e.target.id === 'eRemove') { stopPeek(); e.target.closest('.node').classList.add('open'); }
+  });
+
   function renderSheet() {
     const g = find(sheetId);
     if (!g) return closeSheet();
@@ -1173,13 +1246,13 @@ input::placeholder { color: var(--soft); }
       const len = draft.steps.length;
       const nodes = draft.steps.map((st, i) => `
         ${len === 2 && i === 1 ? '<button class="node add" id="eAdd"><span class="dot">+</span>중간 단계</button>' : ''}
-        <div class="node">
+        <div class="node${len === 3 && i === 1 ? ' swipe' : ''}">
           <span class="dot">${len - i}</span>
           <span class="mid">
             <input class="ename" data-ename="${i}" maxlength="80" value="${esc(st.name)}" autocomplete="off" placeholder="${i === 0 ? '첫 행동' : i === len - 1 ? '도착점' : '중간 단계'}" aria-label="${len - i}번째 칸">
-            ${len === 3 && i === 1 ? '<button class="del" id="eRemove">− 빼기</button>' : ''}
           </span>
           <label class="chip"><input data-emin="${i}" inputmode="numeric" maxlength="3" placeholder="–" value="${st.min ?? ''}" aria-label="시간 제한, 분">분</label>
+          ${len === 3 && i === 1 ? TRASH_BTN : ''}
         </div>`).join('');
       $('#sheet').innerHTML = `
         <div class="etop"><button id="eCancel">취소</button><span>수정</span></div>
@@ -1188,6 +1261,7 @@ input::placeholder { color: var(--soft); }
           <div class="node zero"><span class="dot">0</span><span class="mid">끝</span></div>
         </div>
         <div class="efoot"><button class="primary" id="eSave">저장</button></div>`;
+      peekSwipe();
       return;
     }
     const moves = ['routine', 'long', 'recent']
