@@ -282,6 +282,9 @@ input::placeholder { color: var(--soft); }
 .track span.done { background: transparent; }
 .track span.now { background: var(--ink); }
 .timer { margin-top: 26px; font-family: var(--light); font-size: 22px; letter-spacing: .06em; min-height: 30px; color: var(--ink); transition: color .4s; }
+.timer.paused { color: var(--soft); }
+.rcount { margin-top: 18px; font-size: 13px; color: var(--mute); }
+.rcount + .rstep { margin-top: 6px; }
 .timer.over { color: var(--soft); font-family: var(--sans); font-size: 14px; letter-spacing: 0; }
 .fade { opacity: 0; transition: opacity .5s ease; pointer-events: none; }
 
@@ -389,6 +392,7 @@ input::placeholder { color: var(--soft); }
 
   // ── 저장 ─────────────────────────────
   const KEY = 'zero.web.v1';
+  const RUN_KEY = 'zero.web.run';   // 진행 중인 상태
   const DAY = 24 * 60 * 60 * 1000;
   const RECENT_DAYS = 7;
   const KIND_NAME = { routine: '루틴', long: '장기', recent: '최근' };
@@ -824,22 +828,60 @@ input::placeholder { color: var(--soft); }
   // ── 실행 ─────────────────────────────
   let run = null;
 
-  function startRun(goal, savedId) {
+  function saveRun() {
+    const { goal, savedId, idx, left, endsAt, paused } = run;
+    try { localStorage.setItem(RUN_KEY, JSON.stringify({ goal, savedId, idx, left, endsAt, paused })); } catch (_) {}
+  }
+  function clearRun() { try { localStorage.removeItem(RUN_KEY); } catch (_) {} }
+  // left: 멈췄을 때 남은 시간, endsAt: 가고 있을 때 끝나는 시각
+  function beginStep() {
+    const m = run.goal.steps[run.idx].min;
+    run.left = m ? m * 60000 : null;
+    run.endsAt = m ? Date.now() + run.left : null;
+    run.paused = false;
+    saveRun();
+  }
+  function restoreRun() {
+    let st = null;
+    try { st = JSON.parse(localStorage.getItem(RUN_KEY)); } catch (_) {}
+    if (st && st.goal && st.goal.steps && st.goal.steps[st.idx]) startRun(st.goal, st.savedId, st);
+  }
+  function togglePause() {
+    if (!run || run.phase !== 'running') return;
+    run.paused = !run.paused;
+    if (run.left != null) {
+      if (run.paused) { run.left = Math.max(0, run.endsAt - Date.now()); run.endsAt = null; }
+      else run.endsAt = Date.now() + run.left;
+    }
+    saveRun();
+    paintPause();
+    startTimer();
+  }
+  function paintPause() {
+    $('#rPause').textContent = run.paused ? '' : '잠시 멈춤';
+    $('#rDone').textContent = run.paused ? '이어서 하기' : '했어';
+  }
+
+  function startRun(goal, savedId, restored) {
     if (run) stopTimer();
-    run = { goal, savedId, idx: 0, phase: 'running', stepStart: Date.now(), timer: null, keep: 'recent' };
+    run = { goal, savedId, idx: 0, phase: 'running', timer: null, keep: 'recent' };
+    if (restored) Object.assign(run, { idx: restored.idx, left: restored.left, endsAt: restored.endsAt, paused: restored.paused });
+    else beginStep();
     const el = $('#run');
     el.classList.remove('hidden');
     el.innerHTML = `
-      <div class="bar"><button id="rQuit">그만하기</button><span></span></div>
+      <div class="bar"><button id="rQuit">그만하기</button><button id="rPause">잠시 멈춤</button></div>
       <p class="rworry" id="rWorry">${esc(goal.worry)}</p>
       <div class="rcenter">
         <div class="num" id="rNum" aria-live="polite"></div>
+        <p class="rcount" id="rCount"></p>
         <div class="rstep" id="rStep"></div>
         <div class="track" id="rTrack" aria-hidden="true"></div>
         <div class="timer" id="rTimer"></div>
         <p class="erase hidden" id="rErase"></p>
       </div>
       <div class="rbottom" id="rBottom"><button class="primary" id="rDone">했어</button></div>`;
+    paintPause();
     paintRun(false);
   }
 
@@ -855,34 +897,39 @@ input::placeholder { color: var(--soft); }
     const step = g.steps[run.idx];
     const st = $('#rStep');
     st.textContent = step.name;
+    $('#rCount').textContent = `${g.steps.length}단계 중 ${run.idx + 1}번째`;
     if (animate) { st.classList.remove('tick'); void st.offsetWidth; st.classList.add('tick'); }
     $('#rTrack').innerHTML = g.steps.map((_, i) =>
       `<span class="${i < run.idx ? 'done' : i === run.idx ? 'now' : ''}"></span>`).join('');
-    startTimer(step);
+    startTimer();
   }
 
-  function startTimer(step) {
+  function startTimer() {
     stopTimer();
     const el = $('#rTimer');
-    el.classList.remove('over');
-    if (!step.min) { el.textContent = ''; return; }
-    run.stepStart = Date.now();
-    const end = run.stepStart + step.min * 60000;
+    el.classList.remove('over', 'paused');
+    const fmt = ms => { const t = Math.ceil(ms / 1000); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
+    if (run.paused) {
+      el.classList.add('paused');
+      el.textContent = run.left == null ? '멈춤' : `${fmt(run.left)} · 멈춤`;
+      return;
+    }
+    if (run.left == null) { el.textContent = ''; return; }
     const tickFn = () => {
-      const ms = end - Date.now();
+      const ms = run.endsAt - Date.now();
       if (ms <= 0) { el.textContent = '시간이 다 됐어. 그래도 괜찮아.'; el.classList.add('over'); stopTimer(); return; }
-      const s = Math.ceil(ms / 1000);
-      el.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+      el.textContent = fmt(ms);
     };
     tickFn();
-    run.timer = setInterval(tickFn, 250);
+    if (run.endsAt > Date.now()) run.timer = setInterval(tickFn, 250);
   }
   function stopTimer() { if (run && run.timer) { clearInterval(run.timer); run.timer = null; } }
 
   function stepDone() {
     if (!run || run.phase !== 'running') return;
+    if (run.paused) return togglePause();
     run.idx++;
-    if (run.idx < run.goal.steps.length) return paintRun(true);
+    if (run.idx < run.goal.steps.length) { beginStep(); return paintRun(true); }
     finish();
   }
 
@@ -890,7 +937,8 @@ input::placeholder { color: var(--soft); }
   function finish() {
     run.phase = 'erasing';
     stopTimer();
-    ['#rStep', '#rTrack', '#rTimer', '#rWorry', '#rQuit'].forEach(s => $(s).classList.add('fade'));
+    clearRun();
+    ['#rCount', '#rStep', '#rTrack', '#rTimer', '#rWorry', '#rQuit', '#rPause'].forEach(s => $(s).classList.add('fade'));
     const bottom = $('#rBottom');
     // 아래 선택지가 나타날 자리를 미리 잡아 두어 0이 흔들리지 않게 한다.
     bottom.style.minHeight = run.savedId ? '66px' : '214px';
@@ -911,6 +959,7 @@ input::placeholder { color: var(--soft); }
       c === ' ' ? ' ' : `<span style="transition-delay:${Math.round(i * per)}ms">${esc(c)}</span>`).join('');
 
     setTimeout(() => {
+      $('#rCount').classList.add('hidden');
       $('#rStep').classList.add('hidden');
       $('#rTrack').classList.add('hidden');
       $('#rTimer').classList.add('hidden');
@@ -956,6 +1005,7 @@ input::placeholder { color: var(--soft); }
 
   function endRun(afterHome) {
     stopTimer();
+    clearRun();
     run = null;
     closeLayer($('#run'));
     renderHome();
@@ -966,6 +1016,7 @@ input::placeholder { color: var(--soft); }
     const t = e.target;
     if (!run) return;
     if (t.closest('#rDone')) return stepDone();
+    if (t.closest('#rPause')) return togglePause();
     if (t.closest('#rQuit') && run.phase === 'running') {
       // 바로 시작하기를 도중에 그만두면 적은 내용은 최근에 남겨 둔다.
       if (!run.savedId) {
@@ -1115,6 +1166,7 @@ input::placeholder { color: var(--soft); }
 
   // ── 시작 ─────────────────────────────
   renderHome();
+  restoreRun();   // 하던 게 있으면 그 화면부터
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible' && !run) renderHome();
   });
