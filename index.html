@@ -118,6 +118,9 @@ input::placeholder { color: var(--soft); }
 .sheet .erow { display: flex; gap: 14px; align-items: flex-end; }
 .sheet .erow .einput:first-child { flex: 1; }
 .sheet .erow .emin { width: 64px; flex: none; text-align: center; }
+.sheet .stepbtn { display: block; font-size: 14px; color: var(--mute); padding: 12px 0; }
+.sheet .stepbtn.add { width: 100%; margin-top: 20px; border: 1px dashed var(--soft); border-radius: 14px; }
+.sheet .stepbtn.del { margin-left: auto; padding-bottom: 0; }
 .item .n {
   font-family: var(--light); font-weight: 300; font-size: 54px; line-height: .86;
   width: 34px; flex: none; text-align: left; letter-spacing: -.02em;
@@ -991,7 +994,17 @@ input::placeholder { color: var(--soft); }
   let confirmDelete = false;
 
   let editing = false;
+  let draft = null;   // 저장을 누르기 전까지의 수정 내용
+  // 화면에 적힌 값을 draft 에 옮긴다
+  function readDraft() {
+    draft.worry = $('#eWorry').value;
+    draft.steps.forEach((st, i) => {
+      st.name = document.querySelector(`[data-ename="${i}"]`).value;
+      st.min = parseMin(document.querySelector(`[data-emin="${i}"]`).value);
+    });
+  }
   function openSheet(id, edit) {
+    draft = null;
     sheetId = id;
     editing = !!edit;
     confirmDelete = false;
@@ -1015,13 +1028,17 @@ input::placeholder { color: var(--soft); }
       ? `최근 · ${daysLeft(g)}일 뒤 자동 삭제`
       : KIND_NAME[g.kind] + (g.doneCount ? ` · 0 × ${g.doneCount}` : '');
     if (editing) {
-      const rows = g.steps.map((st, i) => `
-        <p class="elabel">${g.steps.length - i}번째 칸${i === 0 ? ' · 첫 행동' : i === g.steps.length - 1 ? ' · 도착점' : ' · 중간 단계'}</p>
+      if (!draft) draft = { worry: g.worry, steps: g.steps.map(st => ({ ...st })) };
+      const len = draft.steps.length;
+      const rows = draft.steps.map((st, i) => `
+        ${len === 2 && i === 1 ? '<button class="stepbtn add" id="eAdd">+ 중간 단계 추가</button>' : ''}
+        ${len === 3 && i === 1 ? '<button class="stepbtn del" id="eRemove" aria-label="중간 단계 빼기">− 빼기</button>' : ''}
+        <p class="elabel"${len === 3 && i === 1 ? ' style="margin-top:0"' : ''}>${len - i}번째 칸${i === 0 ? ' · 첫 행동' : i === len - 1 ? ' · 도착점' : ' · 중간 단계'}</p>
         <div class="erow"><input class="einput" data-ename="${i}" maxlength="80" value="${esc(st.name)}" autocomplete="off"><input class="einput emin" data-emin="${i}" inputmode="numeric" maxlength="3" placeholder="분" value="${st.min ?? ''}" aria-label="시간 제한, 분"></div>`).join('');
       $('#sheet').innerHTML = `
         <p class="kind">수정</p>
         <p class="elabel" style="margin-top:0">고민</p>
-        <input class="einput" id="eWorry" maxlength="80" value="${esc(g.worry)}" autocomplete="off">
+        <input class="einput" id="eWorry" maxlength="80" value="${esc(draft.worry)}" autocomplete="off">
         ${rows}
         <div class="acts">
           <button class="primary" id="eSave">저장</button>
@@ -1049,17 +1066,27 @@ input::placeholder { color: var(--soft); }
     if (t.closest('[data-close]')) return closeSheet();
     const g = find(sheetId);
     if (!g) return;
-    if (t.closest('#sEdit')) { editing = true; return renderSheet(); }
-    if (t.closest('#eCancel')) { editing = false; return renderSheet(); }
+    if (t.closest('#sEdit')) { editing = true; draft = null; return renderSheet(); }
+    if (t.closest('#eCancel')) { editing = false; draft = null; return renderSheet(); }
+    if (t.closest('#eAdd')) {
+      readDraft();
+      draft.steps.splice(1, 0, { name: '', min: null });
+      renderSheet();
+      return $('[data-ename="1"]').focus();
+    }
+    if (t.closest('#eRemove')) {
+      readDraft();
+      draft.steps.splice(1, 1);
+      return renderSheet();
+    }
     if (t.closest('#eSave')) {
-      const w = $('#eWorry').value.trim();
-      const names = [...document.querySelectorAll('[data-ename]')].map(i => i.value.trim());
-      if (!w || names.some(n => !n)) return toast('빈칸이 있어');
+      readDraft();
+      const w = draft.worry.trim();
+      const steps = draft.steps.map(st => ({ name: st.name.trim(), min: st.min }));
+      if (!w || steps.some(st => !st.name)) return toast('빈칸이 있어');
       g.worry = w;
-      document.querySelectorAll('[data-ename]').forEach((inp, i) => {
-        g.steps[i].name = names[i];
-        g.steps[i].min = parseMin((document.querySelector(`[data-emin="${i}"]`) || {}).value || '');
-      });
+      g.steps = steps;
+      draft = null;
       save();
       editing = false;
       renderHome();
