@@ -410,24 +410,34 @@ input::placeholder { color: var(--soft); }
 .slot .pill i { transition: transform .6s cubic-bezier(.34, 1.4, .64, 1), box-shadow .5s ease, color .5s ease; }
 #run.joined { animation: none; }
 #run.joined .bar, #run.joined .rworry, #run.joined .rcount, #run.joined .rstep, #run.joined .tri, #run.joined .ralarm, #run.joined .rbottom { animation: rise .5s .3s var(--ease) backwards; }
-#run.ended .deck { --w: min(230px, 46vw, 25vh); }
-#run.ended .deck .tri { opacity: 0; }
 #run.ended .slot.prev { transition-delay: 0s; }
-#run.ended .rstep { font-size: 32px; min-height: 45px; }
 .deck .num { position: relative; font-size: 42cqw; transition: none; }
 .deck .num.zero { transform: none; }
 .deck .timer { position: absolute; left: 6%; right: 6%; bottom: 12%; margin: 0; font-size: 18cqw; line-height: 1.3; }
 .deck .timer.paused { font-size: 11cqw; }
 .deck .timer.over { font-size: 13px; }
-#run .erase { margin-top: 14px; font-size: 19px; }
+/* 끝: 0은 화면 정중앙 */
+#run { --hero: clamp(96px, min(52vw, calc(100dvh - 476px)), 240px); }
+.hero { position: fixed; z-index: 5; left: calc(50% - var(--hero) / 2); top: calc(50% - var(--hero) / 2); width: var(--hero); height: var(--hero); border-radius: 50%; background: var(--black); color: #fff; box-shadow: 0 calc(var(--hero) * .12) calc(var(--hero) * .24) rgba(0,0,0,.2); font: 300 calc(var(--hero) * .46) / 1 var(--light); pointer-events: none; }
+.hero span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+.hero .was { opacity: 0; animation: heroOut .45s .15s ease backwards; }
+.hero .zero { animation: heroIn .6s .45s ease backwards; }
+@keyframes heroOut { from { opacity: 1; } to { opacity: 0; } }
+@keyframes heroIn { from { opacity: 0; } to { opacity: 1; } }
+#run.ended .deck, #run.ended .rstep { opacity: 0; transition: opacity .45s ease; }
+#run.ended .deck .slot .pill i { visibility: hidden; }
+#run .erase { position: fixed; left: 24px; right: 24px; bottom: calc(50% + var(--hero) / 2 + 32px); margin: 0; text-align: center; font-size: 19px; }
 #run .rbottom { display: flex; flex-direction: column; justify-content: flex-end; }
 @media (max-height: 720px) {
   .deck { --w: min(250px, 52vw, 27vh); margin-top: 8px; }
   .deck .tri { margin-bottom: 14px; }
-  #run.ended .deck { --w: min(230px, 46vw, 17vh); margin-top: 4px; }
-  #run.ended .rcenter { padding: 0; }
-  #run.ended .bar { min-height: 24px; }
-  #run .erase { margin-top: 6px; }
+}
+@media (max-height: 720px) {
+  #run .keep-q { margin: 0 0 4px; }
+  #run .keep { margin: 0; }
+  #run .keep-note { margin: 0 0 6px; }
+  #run .keep-go { height: 52px; }
+  #run .keep-skip { padding-top: 8px; padding-bottom: 4px; min-height: 0; height: auto; }
 }
 .duo { display: flex; gap: 14px; }
 .duo .primary { flex: 1; }
@@ -440,8 +450,6 @@ input::placeholder { color: var(--soft); }
 .deck .slot .pill.rest .timer.paused { color: #8a8a8a; }
 
 /* 끝: 원이 토글에서 빠져나와 혼자 남는다 */
-.deck .slot .pill.rest.free { background: transparent; border-color: transparent; box-shadow: none; }
-.deck .slot .pill.rest.free i { transform: translateY(25cqw); box-shadow: 0 14cqw 22cqw rgba(0,0,0,.22); }
 
 /* 홈 */
 .item { align-items: center; gap: 22px; margin-bottom: 14px; padding: 14px 18px 14px 14px; border-radius: 48px; background: #f9f9f9; box-shadow: 0 14px 30px rgba(0,0,0,.035), inset 0 2px 0 #fff; }
@@ -1193,9 +1201,20 @@ input::placeholder { color: var(--soft); }
     // 아래 선택지가 나타날 자리를 미리 잡아 두어 0이 흔들리지 않게 한다.
     bottom.style.minHeight = run.savedId ? '66px' : '214px';
     bottom.innerHTML = '';
-    paintRun(true);
+    // 손잡이(원)만 떼어내 화면 한가운데로. 한 번에 움직이고, 그 뒤로는 가만히 있는다.
+    const knob = $('#run .slot.cur .pill i');
+    const from = knob.getBoundingClientRect();
+    const hero = document.createElement('div');
+    hero.className = 'hero';
+    hero.innerHTML = `<span class="was">${knob.textContent}</span><span class="zero">0</span>`;
+    $('#run').append(hero);
     $('#run').classList.add('ended');
-    $('#rStep').textContent = '';
+    const to = hero.getBoundingClientRect();
+    const dx = from.left + from.width / 2 - (to.left + to.width / 2);
+    const dy = from.top + from.height / 2 - (to.top + to.height / 2);
+    hero.animate([{ transform: `translate(${dx}px, ${dy}px) scale(${from.width / to.width})` }, { transform: 'none' }],
+      { duration: 1100, easing: 'cubic-bezier(.65,0,.2,1)', fill: 'backwards' });
+
 
     const g = run.goal;
     if (run.savedId) {
@@ -1210,18 +1229,14 @@ input::placeholder { color: var(--soft); }
     erase.innerHTML = chars.map((c, i) =>
       c === ' ' ? ' ' : `<span style="transition-delay:${Math.round(i * per)}ms">${esc(c)}</span>`).join('');
 
+    // 다 사라진 것들은 자리도 비운다 (작은 화면에서 스크롤이 생기지 않게)
+    setTimeout(() => $('#run').querySelectorAll('.deck, #rStep, #rCount, #rAlarm').forEach(x => x.classList.add('hidden')), 500);
     setTimeout(() => {
-      $('#rCount').classList.add('hidden');
-      $('#rTimer').classList.add('hidden');
-      $('#rAlarm').classList.add('hidden');
       erase.classList.remove('hidden');
-      erase.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 600, easing: 'ease' });
-      $('#rNum').classList.add('zero');
-      $('#run .slot.cur .pill').classList.add('rest');
-    }, 650);
-    setTimeout(() => $('#run .slot.cur .pill').classList.add('free'), 1500);
-    setTimeout(() => erase.classList.add('go'), 2000);
-    const eraseEnd = 2000 + n * per + 900;
+      erase.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500, easing: 'ease' });
+    }, 900);
+    setTimeout(() => erase.classList.add('go'), 1900);
+    const eraseEnd = 1900 + n * per + 900;
     setTimeout(() => {
       erase.classList.add('hidden');
     }, eraseEnd);
