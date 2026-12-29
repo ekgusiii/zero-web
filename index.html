@@ -390,20 +390,20 @@ input::placeholder { color: var(--soft); }
 #run .rcount { margin-top: 4px; text-align: center; }
 #run .rcenter { padding: 8px 0; }
 #run .rstep { margin-top: 0; font-weight: 700; }
-.deck { --w: min(250px, 52vw, 29vh); --move: .72s cubic-bezier(.6, -.08, .2, 1.1); position: relative; width: 100%; margin-top: 16px; }
+.deck { --w: min(250px, 52vw, 29vh); --move: .75s cubic-bezier(.42, 0, .18, 1); position: relative; width: 100%; margin-top: 16px; }
 .deck .tri { margin-bottom: 26px; transition: opacity .5s; }
 .stack { position: relative; height: calc(var(--w) * 1.5); transition: height var(--move); }
-.slot { position: absolute; top: 0; left: calc(50% - var(--w) / 2); width: var(--w); transform: translateX(calc(var(--w) * 2)) scale(.72); opacity: 0; transition: transform var(--move), opacity .5s ease, width var(--move), left var(--move); }
+.slot { position: absolute; top: 0; left: calc(50% - var(--w) / 2); width: var(--w); transform: translateX(calc(var(--w) * 2)) scale(.72); opacity: 0; transition: transform var(--move), opacity .6s ease, width var(--move), left var(--move); }
 .slot.cur { transform: none; opacity: 1; z-index: 2; }
 .slot.next { transform: translateX(calc(var(--w) * .86 + 16px)) scale(.72); opacity: 1; transition-delay: .06s; }
 .slot.prev { transform: translateX(calc(var(--w) * -.86 - 16px)) scale(.72); }
 .slot.gone { transform: translateX(calc(var(--w) * -2)) scale(.72); }
 .slot .lab { position: absolute; left: 0; right: 0; bottom: calc(100% + 14px); font-size: 19px; color: #a4a4a4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: opacity .35s ease; }
-.slot.cur .lab { opacity: 0; }
+.slot.cur .lab, .slot.prev .lab, .slot.gone .lab { opacity: 0; }
 .slot:not(.cur) .timer { opacity: 0; }
 .slot .timer { transition: opacity .3s ease; }
 .slot .pill i { isolation: isolate; left: 8%; right: 8%; top: 5.3%; font-size: 42cqw; }
-.slot .pill i::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: 50%; background: var(--black); opacity: 0; transition: opacity .5s ease; }
+.slot .pill i::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: 50%; background: var(--black); opacity: 0; transition: opacity .65s ease; }
 .slot.cur .pill i { background: transparent; }
 .slot.cur .pill i::before { opacity: 1; }
 .slot .pill { transition: background .5s ease, box-shadow .5s ease, border-color .5s ease; }
@@ -418,10 +418,10 @@ input::placeholder { color: var(--soft); }
 .deck .timer.over { font-size: 13px; }
 /* 끝: 0은 화면 정중앙 */
 #run { --hero: clamp(96px, min(62vw, calc(100dvh - 476px)), 264px); }
-.hero { position: fixed; z-index: 5; left: calc(50% - var(--hero) / 2); top: calc(50% - var(--hero) / 2); width: var(--hero); height: var(--hero); border-radius: 50%; background: var(--black); color: #fff; box-shadow: 0 calc(var(--hero) * .12) calc(var(--hero) * .24) rgba(0,0,0,.2); font: 300 calc(var(--hero) * .46) / 1 var(--light); pointer-events: none; }
+.hero { position: fixed; z-index: 5; left: calc(50% - var(--hero) / 2); top: calc(50% - var(--hero) / 2); width: var(--hero); height: var(--hero); border-radius: 50%; background: var(--black); color: #fff; box-shadow: 0 calc(var(--hero) * .12) calc(var(--hero) * .24) rgba(0,0,0,.2); font: 300 calc(var(--hero) * .5) / 1 var(--light); pointer-events: none; }
 .hero { display: flex; align-items: center; justify-content: center; }
 #run.ending .slot:not(.cur), #run.ending .slot .lab, #run.ending .tri, #run.ending .rstep, #run.ending .slot .timer { opacity: 0; transition: opacity .25s ease; }
-#run.ending .slot.cur .pill i { transition: transform .32s cubic-bezier(.55, 0, .25, 1.25); }
+#run.ending .slot.cur .pill i { transition: transform .34s cubic-bezier(.5, 0, .25, 1.15), box-shadow .34s ease; }
 #run.ended .deck, #run.ended .rstep { opacity: 0; transition: opacity .45s ease; }
 #run.ended .deck .slot .pill i { visibility: hidden; }
 #run .erase { position: fixed; left: 24px; right: 24px; bottom: calc(50% + var(--hero) / 2 + 32px); margin: 0; text-align: center; font-size: 19px; }
@@ -1213,7 +1213,7 @@ input::placeholder { color: var(--soft); }
     el.classList.add('ending');
     $('#rNum').textContent = '0';
     pill.classList.add('rest');
-    const HOLD = 800;   // 내려간 뒤 쉬는 시간까지
+    const HOLD = 680;   // 내려간 뒤 쉬는 시간까지
     setTimeout(() => {
       if (!pill.isConnected) return;
       const from = pill.querySelector('i').getBoundingClientRect();
@@ -1225,10 +1225,13 @@ input::placeholder { color: var(--soft); }
       const to = hero.getBoundingClientRect();
       const dx = from.left + from.width / 2 - (to.left + to.width / 2);
       const dy = from.top + from.height / 2 - (to.top + to.height / 2);
+      // 시작 모습(테두리·그림자)을 손잡이와 똑같이 맞춰, 바꿔 끼우는 순간이 안 보이게 한다.
+      const d = to.width;
       hero.animate([
-        { transform: `translate(${dx}px, ${dy}px) scale(${from.width / to.width})`, boxShadow: '0 8px 18px rgba(0,0,0,.14)' },
-        { transform: 'none', boxShadow: getComputedStyle(hero).boxShadow }
-      ], { duration: 1000, easing: 'cubic-bezier(.55,0,.2,1.14)', fill: 'backwards' });
+        { transform: `translate(${dx}px, ${dy}px) scale(${from.width / d})`,
+          boxShadow: `0 0 0 ${d * .0357}px rgba(224,224,224,1), 0 ${d * .0238}px ${d * .0476}px rgba(0,0,0,.22)` },
+        { transform: 'none', boxShadow: `0 0 0 0 rgba(224,224,224,0), 0 ${d * .12}px ${d * .24}px rgba(0,0,0,.2)` }
+      ], { duration: 1100, easing: 'cubic-bezier(.45, 0, .15, 1)', fill: 'backwards' });
     }, HOLD);
 
     const g = run.goal;
