@@ -418,25 +418,22 @@ input::placeholder { color: var(--soft); }
 .deck .timer.over { font-size: 13px; }
 /* 끝: 0은 화면 정중앙 */
 #run { --hero: clamp(96px, min(62vw, calc(100dvh - 476px)), 264px); }
-.hero { position: fixed; z-index: 5; left: calc(50% - var(--hero) / 2); top: calc(50% - var(--hero) / 2 - var(--up, 0px)); width: var(--hero); height: var(--hero); border-radius: 50%; background: var(--black); color: #fff; box-shadow: 0 calc(var(--hero) * .12) calc(var(--hero) * .24) rgba(0,0,0,.2); font: 300 calc(var(--hero) * .5) / 1 var(--light); pointer-events: none; }
+.hero { position: fixed; z-index: 5; left: calc(50% - var(--hero) / 2); top: calc(50% - var(--hero) / 2); width: var(--hero); height: var(--hero); border-radius: 50%; background: var(--black); color: #fff; box-shadow: 0 calc(var(--hero) * .12) calc(var(--hero) * .24) rgba(0,0,0,.2); font: 300 calc(var(--hero) * .5) / 1 var(--light); pointer-events: none; }
 .hero { display: flex; align-items: center; justify-content: center; }
 #run.ending .slot:not(.cur), #run.ending .slot .lab, #run.ending .tri, #run.ending .rstep, #run.ending .slot .timer { opacity: 0; transition: opacity .25s ease; }
 #run.ending .slot.cur .pill i { transition: transform .34s cubic-bezier(.5, 0, .25, 1.15), box-shadow .34s ease; }
 #run.ended .deck, #run.ended .rstep { opacity: 0; transition: opacity .45s ease; }
 #run.ended .deck .slot .pill i { visibility: hidden; }
-#run .erase { position: fixed; left: 24px; right: 24px; bottom: calc(50% + var(--hero) / 2 + 32px + var(--up, 0px)); margin: 0; text-align: center; font-size: 19px; }
+#run .erase { position: fixed; left: 24px; right: 24px; bottom: calc(50% + var(--hero) / 2 + 32px); margin: 0; text-align: center; font-size: 19px; }
 #run .rbottom { display: flex; flex-direction: column; justify-content: flex-end; }
 @media (max-height: 720px) {
   .deck { --w: min(250px, 52vw, 27vh); margin-top: 8px; }
   .deck .tri { margin-bottom: 14px; }
 }
-@media (max-height: 720px) {
-  #run .keep-q { margin: 0 0 4px; }
-  #run .keep { margin: 0; }
-  #run .keep-note { margin: 0 0 6px; }
-  #run .keep-go { height: 52px; }
-  #run .keep-skip { padding-top: 8px; padding-bottom: 4px; min-height: 0; height: auto; }
-}
+#run .keep-q { margin: 0 0 4px; }
+#run .keep { margin: 0; }
+#run .keep-note { margin: 0 0 8px; min-height: 16px; }
+#run .rbottom .duo .primary, #run .rbottom .duo .soft { height: 60px; min-height: 0; margin: 0; }
 .duo { display: flex; gap: 14px; }
 .duo .primary { flex: 1; }
 .soft { flex: 1; height: 66px; border-radius: 999px; background: #fff; box-shadow: var(--lift); font-size: 17px; color: #8a8a8a; }
@@ -1205,7 +1202,8 @@ input::placeholder { color: var(--soft); }
     ['#rCount', '#rTimer', '#rWorry', '#rQuit', '#rPause', '#rAlarm'].forEach(s => $(s).classList.add('fade'));
     const bottom = $('#rBottom');
     // 아래 선택지가 나타날 자리를 미리 잡아 두어 0이 흔들리지 않게 한다.
-    bottom.style.minHeight = run.savedId ? '66px' : '214px';
+    const need = run.savedId ? 66 : 168;
+    bottom.style.minHeight = `${need}px`;
     bottom.innerHTML = '';
     // 1) 손잡이가 빠르게 툭 내려간다  2) 잠깐 쉰다  3) 0이 다가오며 중앙에서 커진다
     const el = $('#run');
@@ -1213,7 +1211,11 @@ input::placeholder { color: var(--soft); }
     el.classList.add('ending');
     // 홈 화면 앱은 상태바 아래에서 시작해서, 그 절반만큼 올려야 0이 눈에 보이는 화면 정중앙에 온다.
     const bar = navigator.standalone ? Math.min(80, Math.max(0, screen.height - innerHeight)) : 0;
-    el.style.setProperty('--up', `${bar / 2}px`);
+    // 크기와 자리는 여기서 한 번만 px로 정한다. 사파리 주소창이 늘고 줄어도 0은 움직이지 않는다.
+    const W = innerWidth, H = innerHeight, cy = H / 2 - bar / 2;
+    const room = H - parseFloat(getComputedStyle(el).paddingBottom) - need - 12;
+    const D = Math.round(Math.max(120, Math.min(W * .8, H * .48, 340, 2 * (room - cy))));
+    el.style.setProperty('--hero', `${D}px`);
     $('#rNum').textContent = '0';
     pill.classList.add('rest');
     const HOLD = 680;   // 내려간 뒤 쉬는 시간까지
@@ -1223,6 +1225,8 @@ input::placeholder { color: var(--soft); }
       const hero = document.createElement('div');
       hero.className = 'hero';
       hero.textContent = '0';
+      hero.style.left = `${Math.round((W - D) / 2)}px`;
+      hero.style.top = `${Math.round(cy - D / 2)}px`;
       el.append(hero);
       el.classList.add('ended');
       const to = hero.getBoundingClientRect();
@@ -1244,6 +1248,8 @@ input::placeholder { color: var(--soft); }
     }
 
     const erase = $('#rErase');
+    erase.style.bottom = 'auto';
+    erase.style.top = `${Math.round(cy - D / 2 - 56)}px`;
     const chars = Array.from(g.worry);
     const n = chars.length;
     const per = Math.max(28, Math.min(70, 1500 / Math.max(n, 1)));
@@ -1277,8 +1283,7 @@ input::placeholder { color: var(--soft); }
           <button data-keep="recent" role="radio">최근</button>
         </div>
         <p class="keep-note" id="keepNote"></p>
-        <button class="primary keep-go" id="rKeep">남겨 두기</button>
-        <button class="ghost keep-skip" id="rSkip">남기지 않기</button>`;
+        <div class="duo"><button class="soft keep-skip" id="rSkip">남기지 않기</button><button class="primary keep-go" id="rKeep">남겨 두기</button></div>`;
       paintKeep();
     }
     bottom.classList.add('enter');
