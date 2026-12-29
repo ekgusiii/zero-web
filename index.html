@@ -1212,7 +1212,14 @@ input::placeholder { color: var(--soft); }
     // 홈 화면 앱은 상태바 아래에서 시작해서, 그 절반만큼 올려야 0이 눈에 보이는 화면 정중앙에 온다.
     const bar = navigator.standalone ? Math.min(80, Math.max(0, screen.height - innerHeight)) : 0;
     // 크기와 자리는 여기서 한 번만 px로 정한다. 사파리 주소창이 늘고 줄어도 0은 움직이지 않는다.
-    const W = innerWidth, H = innerHeight, cy = H / 2 - bar / 2;
+    const W = innerWidth, H = innerHeight;
+    // 컴퓨터는 주소창·탭만큼 화면이 아래로 밀려 있어서, 창이 아니라 모니터의 정중앙에 맞춘다.
+    let cy = H / 2 - bar / 2;
+    if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
+      const pageTop = screenY + Math.max(0, outerHeight - H) - (screen.availTop || 0);
+      const mid = screen.height / 2 - (screen.availTop || 0) - pageTop;
+      cy = Math.min(H / 2, Math.max(H * .42, mid));
+    }
     const room = H - parseFloat(getComputedStyle(el).paddingBottom) - need - 12;
     const D = Math.round(Math.max(120, Math.min(W * .6, H * .36, 260, 2 * (room - cy))));
     el.style.setProperty('--hero', `${D}px`);
