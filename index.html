@@ -1199,13 +1199,13 @@ input::placeholder { color: var(--soft); }
     run.phase = 'erasing';
     stopTimer();
     clearRun();
-    ['#rCount', '#rTimer', '#rWorry', '#rQuit', '#rPause', '#rAlarm'].forEach(s => $(s).classList.add('fade'));
+    ['#rCount', '#rTimer', '#rQuit', '#rPause', '#rAlarm'].forEach(s => $(s).classList.add('fade'));
     const bottom = $('#rBottom');
     // 아래 선택지가 나타날 자리를 미리 잡아 두어 0이 흔들리지 않게 한다.
     const need = run.savedId ? 66 : 168;
     bottom.style.minHeight = `${need}px`;
     bottom.innerHTML = '';
-    // 박자: 내려감 → 쉼 → 0이 커짐 → 쉼 → 고민 문장 → 지워짐 → 쉼 → 버튼
+    // 박자: 내려감 → 쉼 → 0이 커지고 고민 문장이 따라 내려옴 → 쉼 → 지워짐 → 쉼 → 버튼
     const el = $('#run');
     const pill = $('#run .slot.cur .pill');
     el.classList.add('ending');
@@ -1256,7 +1256,6 @@ input::placeholder { color: var(--soft); }
 
     const erase = $('#rErase');
     erase.style.bottom = 'auto';
-    erase.style.top = `${Math.round(cy - D / 2 - 56)}px`;
     const chars = Array.from(g.worry);
     const n = chars.length;
     const per = Math.max(28, Math.min(70, 1500 / Math.max(n, 1)));
@@ -1265,12 +1264,19 @@ input::placeholder { color: var(--soft); }
 
     // 다 사라진 것들은 자리도 비운다 (작은 화면에서 스크롤이 생기지 않게)
     setTimeout(() => el.querySelectorAll('.deck, #rStep, #rCount, #rAlarm').forEach(x => x.classList.add('hidden')), HOLD + 500);
-    setTimeout(() => {
-      erase.classList.remove('hidden');
-      erase.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500, easing: 'ease', fill: 'backwards' });
-    }, HOLD + 1400);
-    setTimeout(() => erase.classList.add('go'), HOLD + 2300);
-    const eraseEnd = HOLD + 2300 + n * per + 900;
+    // 위에 있던 고민 문장이 그대로 0 위까지 내려온다 (새로 띄우지 않고 같은 자리·크기에서 출발).
+    const src = $('#rWorry'), sr = src.getBoundingClientRect(), css = getComputedStyle(src);
+    erase.classList.remove('hidden');
+    // 긴 문장은 여러 줄이 되므로, 아랫줄이 0에 닿지 않게 높이만큼 올린다.
+    erase.style.top = `${Math.round(Math.max(16, cy - D / 2 - 28 - erase.offsetHeight))}px`;
+    const er = erase.getBoundingClientRect();
+    const k = parseFloat(css.fontSize) / parseFloat(getComputedStyle(erase).fontSize);
+    const from = { transform: `translateY(${sr.top + sr.height / 2 - (er.top + er.height / 2)}px) scale(${k})`, color: css.color };
+    const move = { duration: 950, delay: HOLD, easing: 'cubic-bezier(.65, 0, .25, 1)', fill: 'both' };
+    erase.animate([from, { transform: 'none', color: getComputedStyle(erase).color }], move);
+    src.style.visibility = 'hidden';
+    setTimeout(() => erase.classList.add('go'), HOLD + 1650);
+    const eraseEnd = HOLD + 1650 + n * per + 900;
     setTimeout(() => {
       erase.classList.add('hidden');
     }, eraseEnd);
