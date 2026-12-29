@@ -264,15 +264,20 @@ input::placeholder { color: var(--soft); }
 /* 확인 */
 .layer > .recap { max-width: 690px; }
 .recap-worry { margin-top: 3vh; text-align: center; font-size: 28px; font-weight: 700; line-height: 1.45; }
-.line { margin-top: 10vh; display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); text-align: center; }
+.recap-sub { margin-top: 14px; text-align: center; font-size: 18px; color: #6b6b6b; }
+.line { margin-top: 8vh; display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); text-align: center; }
 .line .col { display: flex; flex-direction: column; align-items: center; }
 .line .n { font-family: var(--light); font-weight: 300; font-size: min(150px, 18vw, 22vh); line-height: 1; }
-.line i { align-self: stretch; height: 8px; margin: 14px 0 16px; background: linear-gradient(#d8d8d8, #d8d8d8) center / 100% 2px no-repeat; }
-.line .end i { background: var(--ink); }
+.line i { align-self: stretch; height: 18px; margin: 14px 0 16px; display: flex; align-items: center; }
+.line i s { flex: 1; height: 2px; background: #d8d8d8; }
+.line i b { width: 8px; height: 8px; border-radius: 50%; background: #bdbdbd; }
+.line .end i b { width: 18px; height: 18px; background: var(--ink); }
+.line .end i s:last-child { background: transparent; }
 .line .t { font-size: 18px; line-height: 1.45; padding: 0 6px; max-width: 100%; }
 .line small { margin-top: 8px; font-size: 14px; color: #6b6b6b; }
 .line .end .t { font-weight: 700; }
-@media (max-width: 480px) { .recap-worry { font-size: 22px; } .line .t { font-size: 14px; } .line small { font-size: 12px; } }
+@media (max-height: 720px) { .recap-worry { margin-top: 0; } .line { margin-top: 3vh; } .line .n { font-size: min(150px, 18vw, 18vh); } .line i { margin: 8px 0 10px; } .recap .spacer { min-height: 12px; } .recap .go { margin-top: 12px; } }
+@media (max-width: 480px) { .recap-worry { font-size: 22px; } .recap-sub { font-size: 15px; } .line .t { font-size: 14px; } .line small { font-size: 12px; } }
 .ladder { margin-top: 38px; display: flex; flex-direction: column; gap: 22px; }
 .rung { display: flex; align-items: baseline; gap: 20px; }
 .rung .n { font-family: var(--light); font-weight: 300; font-size: 34px; width: 24px; color: var(--soft); line-height: 1; }
@@ -760,14 +765,15 @@ input::placeholder { color: var(--soft); }
     } else if (key === 'review') {
       const gs = flowGoalSteps();
       const cols = gs.map((s, i) => `
-        <div class="col"><span class="n">${gs.length - i}</span><i></i><span class="t">${esc(s.name)}</span>${s.min ? `<small>${minText(s.min)}</small>` : ''}</div>`).join('')
-        + '<div class="col end"><span class="n">0</span><i></i><span class="t">끝</span></div>';
+        <div class="col"><span class="n">${gs.length - i}</span><i><s></s><b></b><s></s></i><span class="t">${esc(s.name)}</span>${s.min ? `<small>${minText(s.min)}</small>` : ''}</div>`).join('')
+        + '<div class="col end"><span class="n">0</span><i><s></s><b></b><s></s></i><span class="t">끝</span></div>';
       const actions = flow.mode === 'quick'
         ? `<button class="primary" id="fStart">시작</button>`
         : `<button class="primary" id="fStart">저장하고 시작</button>
            <button class="ghost" id="fSave">저장만 하기</button>`;
       body = `
         <h2 class="recap-worry">${esc(flow.worry.trim())}</h2>
+        <p class="recap-sub">${gs.length}번이면 끝낼 수 있어.</p>
         <div class="line" style="--cols:${gs.length + 1}">${cols}</div>
         <div class="spacer"></div>
         <div class="go">${actions}</div>`;
