@@ -1001,10 +1001,15 @@ input::placeholder { color: var(--soft); }
     noteChain = noteChain.then(async () => {
       if (native) return native.progress(n);
       const reg = await navigator.serviceWorker.ready;
-      (await reg.getNotifications()).forEach(x => x.close());
+      // 이전 것을 못 지워도 새 알림은 띄운다
+      try { (await reg.getNotifications()).forEach(x => x.close()); } catch (_) {}
       if (n) await reg.showNotification(n.title, { body: n.body, tag: 'zero-now', icon: 'icons/icon-192.png', silent: true });
-    }).catch(() => {});
+    }).catch(e => { noteShown = ''; toast(`진행 알림을 못 띄웠어 (${e && e.name || '오류'})`); });
   }
+  // 앱에서 나가는 순간 한 번 더 띄워 알림 센터 맨 위에 오게 한다
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden' && run && pushOn()) { noteShown = ''; showProgress(false); }
+  });
   function syncPush(clear) {
     if (!pushOn()) return;
     showProgress(clear);
@@ -1067,7 +1072,10 @@ input::placeholder { color: var(--soft); }
   function restoreRun() {
     let st = null;
     try { st = JSON.parse(localStorage.getItem(RUN_KEY)); } catch (_) {}
-    if (st && st.goal && st.goal.steps && st.goal.steps[st.idx]) startRun(st.goal, st.savedId, st);
+    if (st && st.goal && st.goal.steps && st.goal.steps[st.idx]) {
+      startRun(st.goal, st.savedId, st);
+      syncPush();   // 다시 열었을 때도 진행 알림을 새로 띄운다
+    }
   }
   function togglePause() {
     if (!run || run.phase !== 'running') return;
