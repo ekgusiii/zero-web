@@ -262,9 +262,17 @@ input::placeholder { color: var(--soft); }
 .choice[data-mid="yes"] .t small { font-size: 12px; margin-top: 1px; }
 
 /* 확인 */
-.recap-worry { font-size: 15px; color: var(--mute); line-height: 1.5; }
-.slogan-big { margin-top: 18px; font-size: 32px; font-weight: 300; letter-spacing: -.01em; }
-.slogan-big span { font-family: var(--light); font-size: 1.25em; }
+.layer > .recap { max-width: 690px; }
+.recap-worry { margin-top: 3vh; text-align: center; font-size: 28px; font-weight: 700; line-height: 1.45; }
+.line { margin-top: 10vh; display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); text-align: center; }
+.line .col { display: flex; flex-direction: column; align-items: center; }
+.line .n { font-family: var(--light); font-weight: 300; font-size: min(150px, 18vw, 22vh); line-height: 1; }
+.line i { align-self: stretch; height: 8px; margin: 14px 0 16px; background: linear-gradient(#d8d8d8, #d8d8d8) center / 100% 2px no-repeat; }
+.line .end i { background: var(--ink); }
+.line .t { font-size: 18px; line-height: 1.45; padding: 0 6px; max-width: 100%; }
+.line small { margin-top: 8px; font-size: 14px; color: #6b6b6b; }
+.line .end .t { font-weight: 700; }
+@media (max-width: 480px) { .recap-worry { font-size: 22px; } .line .t { font-size: 14px; } .line small { font-size: 12px; } }
 .ladder { margin-top: 38px; display: flex; flex-direction: column; gap: 22px; }
 .rung { display: flex; align-items: baseline; gap: 20px; }
 .rung .n { font-family: var(--light); font-weight: 300; font-size: 34px; width: 24px; color: var(--soft); line-height: 1; }
@@ -751,16 +759,16 @@ input::placeholder { color: var(--soft); }
         </div>`;
     } else if (key === 'review') {
       const gs = flowGoalSteps();
-      const rungs = gs.map((s, i) => `
-        <div class="rung"><span class="n">${gs.length - i}</span><span class="t">${esc(s.name)}${s.min ? `<small>${minText(s.min)}</small>` : ''}</span></div>`).join('');
+      const cols = gs.map((s, i) => `
+        <div class="col"><span class="n">${gs.length - i}</span><i></i><span class="t">${esc(s.name)}</span>${s.min ? `<small>${minText(s.min)}</small>` : ''}</div>`).join('')
+        + '<div class="col end"><span class="n">0</span><i></i><span class="t">끝</span></div>';
       const actions = flow.mode === 'quick'
         ? `<button class="primary" id="fStart">시작</button>`
         : `<button class="primary" id="fStart">저장하고 시작</button>
            <button class="ghost" id="fSave">저장만 하기</button>`;
       body = `
-        <p class="recap-worry">“${esc(flow.worry.trim())}”</p>
-        <h2 class="slogan-big"><span>${gs.length}</span>번이면 <span>0</span>.</h2>
-        <div class="ladder">${rungs}</div>
+        <h2 class="recap-worry">${esc(flow.worry.trim())}</h2>
+        <div class="line" style="--cols:${gs.length + 1}">${cols}</div>
         <div class="spacer"></div>
         <div class="go">${actions}</div>`;
     }
@@ -771,7 +779,7 @@ input::placeholder { color: var(--soft); }
         <span class="ticks" aria-hidden="true">${ticks}</span>
         <button id="fClose" class="homeBtn" aria-label="홈으로"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 11 12 3.5 20.5 11"/><path d="M5.5 9.5V20h13V9.5"/></svg></button>
       </div>
-      <div class="stage enter">${body}</div>`;
+      <div class="stage enter${key === 'review' ? ' recap' : ''}">${body}</div>`;
 
     const text = $('#fText');
     if (text) {
