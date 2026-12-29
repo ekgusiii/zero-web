@@ -409,9 +409,10 @@ input::placeholder { color: var(--soft); }
 .slot .pill { transition: background .5s ease, box-shadow .5s ease, border-color .5s ease; }
 .slot .pill i { transition: transform .6s cubic-bezier(.34, 1.4, .64, 1), box-shadow .5s ease, color .5s ease; }
 #run.joined { animation: none; }
-#run.joined .bar, #run.joined .rworry, #run.joined .rcount, #run.joined .rstep, #run.joined .tri, #run.joined .ralarm, #run.joined .rbottom { animation: rise .5s .3s var(--ease) both; }
+#run.joined .bar, #run.joined .rworry, #run.joined .rcount, #run.joined .rstep, #run.joined .tri, #run.joined .ralarm, #run.joined .rbottom { animation: rise .5s .3s var(--ease) backwards; }
 #run.ended .deck { --w: min(230px, 46vw, 25vh); }
-#run.ended .slot.prev { opacity: 1; }
+#run.ended .deck .tri { opacity: 0; }
+#run.ended .slot.prev { transition-delay: 0s; }
 #run.ended .rstep { font-size: 32px; }
 .deck .num { position: relative; font-size: 42cqw; transition: none; }
 .deck .num.zero { transform: none; }
@@ -437,6 +438,10 @@ input::placeholder { color: var(--soft); }
 .deck .slot .pill.rest i { transform: translateY(50cqw); box-shadow: 0 0 0 3cqw #e0e0e0, 0 2cqw 4cqw rgba(0,0,0,.22); }
 .deck .slot .pill.rest .timer { bottom: auto; top: 16%; }
 .deck .slot .pill.rest .timer.paused { color: #8a8a8a; }
+
+/* 끝: 원이 토글에서 빠져나와 혼자 남는다 */
+.deck .slot .pill.rest.free { background: transparent; border-color: transparent; box-shadow: none; }
+.deck .slot .pill.rest.free i { transform: translateY(25cqw); box-shadow: 0 14cqw 22cqw rgba(0,0,0,.22); }
 
 /* 홈 */
 .item { align-items: center; gap: 22px; margin-bottom: 14px; padding: 14px 18px 14px 14px; border-radius: 48px; background: #f9f9f9; box-shadow: 0 14px 30px rgba(0,0,0,.035), inset 0 2px 0 #fff; }
@@ -1179,6 +1184,7 @@ input::placeholder { color: var(--soft); }
       $('#rNum').classList.add('zero');
       $('#run .slot.cur .pill').classList.add('rest');
     }, 650);
+    setTimeout(() => $('#run .slot.cur .pill').classList.add('free'), 1500);
     setTimeout(() => erase.classList.add('go'), 2000);
     const eraseEnd = 2000 + n * per + 900;
     setTimeout(() => {
