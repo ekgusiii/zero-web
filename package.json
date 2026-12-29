@@ -1,0 +1,30 @@
+{
+  "name": "zero",
+  "version": "1.0.0",
+  "description": "3번이면 0.",
+  "scripts": {
+    "build": "node build.js",
+    "ios": "npm run build && npx cap sync ios && npx cap open ios"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ekgusiii/zero-web.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/ekgusiii/zero-web/issues"
+  },
+  "homepage": "https://github.com/ekgusiii/zero-web#readme",
+  "dependencies": {
+    "@capacitor-community/speech-recognition": "^9.0.0",
+    "@capacitor/core": "^9.2.1",
+    "@capacitor/ios": "^9.2.1",
+    "@capacitor/local-notifications": "^9.0.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.2.1"
+  },
+  "private": true
+}

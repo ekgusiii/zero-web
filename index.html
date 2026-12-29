@@ -492,6 +492,7 @@ input::placeholder { color: var(--soft); }
 
 <div id="toast" role="status"></div>
 
+<script src="native.js"></script>
 <script>
 (() => {
   'use strict';
@@ -950,9 +951,10 @@ input::placeholder { color: var(--soft); }
   const PUSH_URL = 'https://tqfxkezujdgpnseltroe.supabase.co/functions/v1/zero-push';
   const PUSH_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRxZnhrZXp1amRncG5zZWx0cm9lIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgyMjUxMTksImV4cCI6MjExMzgwMTExOX0.cCFoQ0xSgd-zzy3S0umPj4t-Ho1Qspvgsx9T0nzJ9MY';   // 공개용 키
   const PUSH_KEY = 'zero.web.push';
-  const pushOk = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+  const native = window.ZeroNative;   // 아이폰 앱
+  const pushOk = !!native || ('serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window);
   let pushReg = null, pushPublic = null, pushChain = Promise.resolve();
-  const pushOn = () => { try { return pushOk && Notification.permission === 'granted' && localStorage.getItem(PUSH_KEY) === '1'; } catch (_) { return false; } };
+  const pushOn = () => { try { return pushOk && (!!native || Notification.permission === 'granted') && localStorage.getItem(PUSH_KEY) === '1'; } catch (_) { return false; } };
 
   async function pushCall(body) {
     const res = await fetch(PUSH_URL, {
@@ -966,7 +968,7 @@ input::placeholder { color: var(--soft); }
   }
   // 구독 창은 누른 순간 바로 떠야 해서 필요한 것을 미리 받아 둔다.
   async function preparePush() {
-    if (!pushOk) return;
+    if (native || !pushOk) return;
     pushReg = await navigator.serviceWorker.ready;
     const { publicKey } = await pushCall({ action: 'key' });
     const b64 = publicKey.replace(/-/g, '+').replace(/_/g, '/');
@@ -980,6 +982,7 @@ input::placeholder { color: var(--soft); }
       jobs.push({ at: run.endsAt, title: 'ZERO', body: `‘${run.goal.steps[run.idx].name}’ 시간이 다 됐어.` });
     }
     pushChain = pushChain.then(async () => {
+      if (native) return native.schedule(jobs[0]);
       const reg = await navigator.serviceWorker.ready;
       const sub = await reg.pushManager.getSubscription();
       if (sub) await pushCall({ action: 'schedule', subscription: sub.toJSON(), jobs });
@@ -1001,6 +1004,15 @@ input::placeholder { color: var(--soft); }
       syncPush(true);
       try { localStorage.removeItem(PUSH_KEY); } catch (_) {}
       return paintAlarm();
+    }
+    if (native) {
+      if (await native.permit().catch(() => false)) {
+        localStorage.setItem(PUSH_KEY, '1');
+        syncPush();
+        toast('앱을 꺼도 알려 줄게');
+      } else toast('설정에서 ZERO 알림을 허용해 줘');
+      if (run) paintAlarm();
+      return;
     }
     if (!pushReg || !pushPublic) { preparePush().catch(() => {}); return toast('준비 중이야. 한 번 더 눌러 줘'); }
     try {
@@ -1464,7 +1476,7 @@ input::placeholder { color: var(--soft); }
     if (document.visibilityState === 'visible' && !run) renderHome();
   });
 
-  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  if (!window.ZeroNative && 'serviceWorker' in navigator && location.protocol !== 'file:') {
     window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(preparePush).catch(() => {}));
   }
 })();
