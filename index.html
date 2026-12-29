@@ -1214,7 +1214,7 @@ input::placeholder { color: var(--soft); }
     // 크기와 자리는 여기서 한 번만 px로 정한다. 사파리 주소창이 늘고 줄어도 0은 움직이지 않는다.
     const W = innerWidth, H = innerHeight, cy = H / 2 - bar / 2;
     const room = H - parseFloat(getComputedStyle(el).paddingBottom) - need - 12;
-    const D = Math.round(Math.max(120, Math.min(W * .8, H * .48, 340, 2 * (room - cy))));
+    const D = Math.round(Math.max(120, Math.min(W * .6, H * .36, 260, 2 * (room - cy))));
     el.style.setProperty('--hero', `${D}px`);
     $('#rNum').textContent = '0';
     pill.classList.add('rest');
