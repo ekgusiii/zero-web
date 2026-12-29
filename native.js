@@ -59,6 +59,10 @@
   // 알림은 서버 없이 기기에 직접 예약한다
   const ID = 1;
   window.ZeroNative = {
+    async progress(note) {
+      await LN.removeAllDeliveredNotifications();
+      if (note) await LN.schedule({ notifications: [{ id: 2, title: note.title, body: note.body }] });
+    },
     async permit() {
       let p = await LN.checkPermissions();
       if (p.display !== 'granted') p = await LN.requestPermissions();

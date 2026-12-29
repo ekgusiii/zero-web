@@ -975,8 +975,31 @@ input::placeholder { color: var(--soft); }
     pushPublic = Uint8Array.from(atob(b64 + '='.repeat((4 - b64.length % 4) % 4)), c => c.charCodeAt(0));
   }
   // 지금 상태에 맞게 예약을 통째로 바꾼다. 순서가 뒤바뀌지 않게 줄 세운다.
+  // 잠금화면·알림 센터에 남는 '지금 몇 번째' 알림. 단계가 바뀌거나 멈추면 새로 바꾼다.
+  function progressNote() {
+    if (!run || run.phase !== 'running') return null;
+    const clock = t => new Date(t).toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' });
+    const left = ms => { const s = Math.ceil(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+    const body = run.paused ? (run.left != null ? `멈춤 · ${left(run.left)} 남음` : '멈춤')
+      : run.endsAt ? `${clock(run.endsAt)}까지` : '다 하면 ‘했어’를 눌러 줘.';
+    return { title: `${run.idx + 1}/${run.goal.steps.length} · ${run.goal.steps[run.idx].name}`, body };
+  }
+  let noteChain = Promise.resolve(), noteShown = '';
+  function showProgress(clear) {
+    const n = clear ? null : progressNote();
+    const sig = n ? n.title + n.body : '';
+    if (sig && sig === noteShown) return;
+    noteShown = sig;
+    noteChain = noteChain.then(async () => {
+      if (native) return native.progress(n);
+      const reg = await navigator.serviceWorker.ready;
+      (await reg.getNotifications()).forEach(x => x.close());
+      if (n) await reg.showNotification(n.title, { body: n.body, tag: 'zero-now', icon: 'icons/icon-192.png', silent: true });
+    }).catch(() => {});
+  }
   function syncPush(clear) {
     if (!pushOn()) return;
+    showProgress(clear);
     const jobs = [];
     if (!clear && run && !run.paused && run.endsAt) {
       jobs.push({ at: run.endsAt, title: 'ZERO', body: `‘${run.goal.steps[run.idx].name}’ 시간이 다 됐어.` });
