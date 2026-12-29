@@ -418,13 +418,13 @@ input::placeholder { color: var(--soft); }
 .deck .timer.over { font-size: 13px; }
 /* 끝: 0은 화면 정중앙 */
 #run { --hero: clamp(96px, min(62vw, calc(100dvh - 476px)), 264px); }
-.hero { position: fixed; z-index: 5; left: calc(50% - var(--hero) / 2); top: calc(50% - var(--hero) / 2); width: var(--hero); height: var(--hero); border-radius: 50%; background: var(--black); color: #fff; box-shadow: 0 calc(var(--hero) * .12) calc(var(--hero) * .24) rgba(0,0,0,.2); font: 300 calc(var(--hero) * .5) / 1 var(--light); pointer-events: none; }
+.hero { position: fixed; z-index: 5; left: calc(50% - var(--hero) / 2); top: calc(50% - var(--hero) / 2 - var(--up, 0px)); width: var(--hero); height: var(--hero); border-radius: 50%; background: var(--black); color: #fff; box-shadow: 0 calc(var(--hero) * .12) calc(var(--hero) * .24) rgba(0,0,0,.2); font: 300 calc(var(--hero) * .5) / 1 var(--light); pointer-events: none; }
 .hero { display: flex; align-items: center; justify-content: center; }
 #run.ending .slot:not(.cur), #run.ending .slot .lab, #run.ending .tri, #run.ending .rstep, #run.ending .slot .timer { opacity: 0; transition: opacity .25s ease; }
 #run.ending .slot.cur .pill i { transition: transform .34s cubic-bezier(.5, 0, .25, 1.15), box-shadow .34s ease; }
 #run.ended .deck, #run.ended .rstep { opacity: 0; transition: opacity .45s ease; }
 #run.ended .deck .slot .pill i { visibility: hidden; }
-#run .erase { position: fixed; left: 24px; right: 24px; bottom: calc(50% + var(--hero) / 2 + 32px); margin: 0; text-align: center; font-size: 19px; }
+#run .erase { position: fixed; left: 24px; right: 24px; bottom: calc(50% + var(--hero) / 2 + 32px + var(--up, 0px)); margin: 0; text-align: center; font-size: 19px; }
 #run .rbottom { display: flex; flex-direction: column; justify-content: flex-end; }
 @media (max-height: 720px) {
   .deck { --w: min(250px, 52vw, 27vh); margin-top: 8px; }
@@ -1211,6 +1211,9 @@ input::placeholder { color: var(--soft); }
     const el = $('#run');
     const pill = $('#run .slot.cur .pill');
     el.classList.add('ending');
+    // 홈 화면 앱은 상태바 아래에서 시작해서, 그 절반만큼 올려야 0이 눈에 보이는 화면 정중앙에 온다.
+    const bar = navigator.standalone ? Math.min(80, Math.max(0, screen.height - innerHeight)) : 0;
+    el.style.setProperty('--up', `${bar / 2}px`);
     $('#rNum').textContent = '0';
     pill.classList.add('rest');
     const HOLD = 680;   // 내려간 뒤 쉬는 시간까지
@@ -1534,6 +1537,20 @@ input::placeholder { color: var(--soft); }
 
   if (!window.ZeroNative && 'serviceWorker' in navigator && location.protocol !== 'file:') {
     window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(preparePush).catch(() => {}));
+  }
+
+  // 홈 화면 앱은 옛 화면을 붙들고 있어서, 다시 열 때 새 버전이 있으면 한 번 새로 연다. 진행 중이면 그대로 둔다.
+  if (!window.ZeroNative && location.protocol.startsWith('http')) {
+    const read = () => fetch(location.pathname, { cache: 'no-store' }).then(r => r.ok ? r.text() : null).catch(() => null);
+    let seen = null;
+    const check = async () => {
+      const now = await read();
+      if (!now) return;
+      if (seen === null) seen = now;
+      else if (now !== seen && $('#run').classList.contains('hidden') && $('#flow').classList.contains('hidden')) location.reload();
+    };
+    check();
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
   }
 })();
 </script>
