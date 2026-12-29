@@ -421,7 +421,7 @@ input::placeholder { color: var(--soft); }
 .hero { position: fixed; z-index: 5; left: calc(50% - var(--hero) / 2); top: calc(50% - var(--hero) / 2); width: var(--hero); height: var(--hero); border-radius: 50%; background: var(--black); color: #fff; box-shadow: 0 calc(var(--hero) * .12) calc(var(--hero) * .24) rgba(0,0,0,.2); font: 300 calc(var(--hero) * .5) / 1 var(--light); pointer-events: none; }
 .hero { display: flex; align-items: center; justify-content: center; }
 #run.ending .slot:not(.cur), #run.ending .slot .lab, #run.ending .tri, #run.ending .rstep, #run.ending .slot .timer { opacity: 0; transition: opacity .25s ease; }
-#run.ending .slot.cur .pill i { transition: transform .34s cubic-bezier(.5, 0, .25, 1.15), box-shadow .34s ease; }
+#run.ending .slot.cur .pill i { transition: transform .34s cubic-bezier(.65, 0, .25, 1), box-shadow .34s ease; }
 #run.ended .deck, #run.ended .rstep { opacity: 0; transition: opacity .45s ease; }
 #run.ended .deck .slot .pill i { visibility: hidden; }
 #run .erase { position: fixed; left: 24px; right: 24px; bottom: calc(50% + var(--hero) / 2 + 32px); margin: 0; text-align: center; font-size: 19px; }
@@ -1205,7 +1205,7 @@ input::placeholder { color: var(--soft); }
     const need = run.savedId ? 66 : 168;
     bottom.style.minHeight = `${need}px`;
     bottom.innerHTML = '';
-    // 1) 손잡이가 빠르게 툭 내려간다  2) 잠깐 쉰다  3) 0이 다가오며 중앙에서 커진다
+    // 1) 손잡이가 빠르게 내려간다  2) 닿자마자 0이 커지며 중앙으로 간다
     const el = $('#run');
     const pill = $('#run .slot.cur .pill');
     el.classList.add('ending');
@@ -1225,7 +1225,7 @@ input::placeholder { color: var(--soft); }
     el.style.setProperty('--hero', `${D}px`);
     $('#rNum').textContent = '0';
     pill.classList.add('rest');
-    const HOLD = 680;   // 내려간 뒤 쉬는 시간까지
+    const HOLD = 340;   // 손잡이가 바닥에 닿는 시간 (멈춤 없이 이어진다)
     setTimeout(() => {
       if (!pill.isConnected) return;
       const from = pill.querySelector('i').getBoundingClientRect();
@@ -1245,7 +1245,7 @@ input::placeholder { color: var(--soft); }
         { transform: `translate(${dx}px, ${dy}px) scale(${from.width / d})`,
           boxShadow: `0 0 0 ${d * .0357}px rgba(224,224,224,1), 0 ${d * .0238}px ${d * .0476}px rgba(0,0,0,.22)` },
         { transform: 'none', boxShadow: `0 0 0 0 rgba(224,224,224,0), 0 ${d * .12}px ${d * .24}px rgba(0,0,0,.2)` }
-      ], { duration: 1100, easing: 'cubic-bezier(.45, 0, .15, 1)', fill: 'backwards' });
+      ], { duration: 750, easing: 'cubic-bezier(.65, 0, .25, 1)', fill: 'backwards' });
     }, HOLD);
 
     const g = run.goal;
@@ -1267,14 +1267,15 @@ input::placeholder { color: var(--soft); }
     setTimeout(() => el.querySelectorAll('.deck, #rStep, #rCount, #rAlarm').forEach(x => x.classList.add('hidden')), HOLD + 500);
     setTimeout(() => {
       erase.classList.remove('hidden');
-      erase.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500, easing: 'ease' });
-    }, HOLD + 850);
-    setTimeout(() => erase.classList.add('go'), HOLD + 1800);
-    const eraseEnd = HOLD + 1800 + n * per + 900;
+      erase.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 350, easing: 'ease' });
+    }, HOLD + 500);
+    setTimeout(() => erase.classList.add('go'), HOLD + 1100);
+    const eraseEnd = HOLD + 1100 + n * per + 900;
     setTimeout(() => {
       erase.classList.add('hidden');
     }, eraseEnd);
-    setTimeout(() => { if (run) { run.phase = 'done'; renderEnd(); } }, eraseEnd + 500);
+    const ending = run;
+    setTimeout(() => { if (run === ending) { run.phase = 'done'; renderEnd(); } }, HOLD + 1350);
   }
 
   function renderEnd() {
