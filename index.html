@@ -417,6 +417,14 @@ input::placeholder { color: var(--soft); }
 .duo .primary { flex: 1; }
 .soft { flex: 1; height: 66px; border-radius: 999px; background: #fff; box-shadow: var(--lift); font-size: 17px; color: #8a8a8a; }
 
+/* 멈춤과 0: 손잡이가 내려앉는다 */
+.deck .main .pill { transition: background .5s ease, box-shadow .5s ease, border-color .5s ease; }
+.deck .main .pill i { transition: transform .6s cubic-bezier(.34, 1.4, .64, 1), box-shadow .5s ease; }
+.deck .main .pill.rest { background: #ececec; border-color: #ececec; box-shadow: 0 8px 14px rgba(0,0,0,.07), inset 0 6px 14px rgba(0,0,0,.05); }
+.deck .main .pill.rest i { transform: translateY(50cqw); box-shadow: 0 0 0 3cqw #e0e0e0, 0 2cqw 4cqw rgba(0,0,0,.22); }
+.deck .main .pill.rest .timer { bottom: auto; top: 16%; }
+.deck .main .pill.rest .timer.paused { color: #8a8a8a; }
+
 /* 홈 */
 .item { align-items: center; gap: 22px; margin-bottom: 14px; padding: 14px 18px 14px 14px; border-radius: 48px; background: #f9f9f9; box-shadow: 0 14px 30px rgba(0,0,0,.035), inset 0 2px 0 #fff; }
 .item:first-child { background: #fff; box-shadow: 0 26px 48px rgba(0,0,0,.08), inset 0 2px 0 #fff; }
@@ -1012,6 +1020,7 @@ input::placeholder { color: var(--soft); }
   }
   function paintPause() {
     $('#rPause').classList.toggle('hidden', !!run.paused);
+    $('#run .main .pill').classList.toggle('rest', !!run.paused);
     $('#rDone').textContent = run.paused ? '이어서 하기' : '했어';
   }
 
@@ -1127,6 +1136,7 @@ input::placeholder { color: var(--soft); }
       erase.classList.remove('hidden');
       erase.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 600, easing: 'ease' });
       $('#rNum').classList.add('zero');
+      $('#run .main .pill').classList.add('rest');
     }, 650);
     setTimeout(() => erase.classList.add('go'), 2000);
     const eraseEnd = 2000 + n * per + 900;
