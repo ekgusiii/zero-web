@@ -272,47 +272,74 @@ input::placeholder { color: var(--soft); }
 .rung .t small { font-size: 13px; color: var(--mute); margin-left: 6px; }
 .spacer { flex: 1; min-height: 32px; }
 
-/* ── 실행 ───────────────────────────── */
-#run .rworry {
-  margin-top: 6px; text-align: center; font-size: 14px; color: var(--mute);
-  line-height: 1.5; min-height: 21px; transition: opacity .5s ease;
+/* ── 스위치 화면 (시작 전 · 하는 중 · 완료) ─ */
+.layer.sw {
+  --edge: max(16px, calc(var(--bot) + 14px));
+  --band: clamp(176px, 26dvh, 220px);
+  padding: var(--top) 22px var(--edge); overflow: hidden; overflow: clip;
+  display: grid; grid-template-rows: var(--band) minmax(0, 1fr) var(--band);
+  grid-template-columns: minmax(0, 1fr);
+  background: linear-gradient(25deg, #d9d9da, #c9c9ca 45%, #bcbcbe);
+  color: #1d1d1f; text-align: center; animation: none;
+  transition: color .45s ease;
 }
-.rcenter { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 20px 0; }
-.num {
-  font-family: var(--light); font-weight: 300;
-  font-size: min(190px, 46vw); line-height: 1; letter-spacing: -.03em;
-  font-variant-numeric: tabular-nums;
-  transition: transform .9s var(--ease);
-}
-.num.tick { animation: tick .7s var(--ease); }
-@keyframes tick {
-  0% { opacity: 0; filter: blur(10px); transform: translateY(18px); }
-  100% { opacity: 1; filter: blur(0); transform: none; }
-}
-.num.zero { transform: scale(1.18); }
-.rstep { margin-top: 18px; font-size: 27px; font-weight: 300; line-height: 1.4; min-height: 38px; }
-.rstep.tick { animation: rise .5s var(--ease); }
-.timer { margin-top: 26px; font-family: var(--light); font-size: 22px; letter-spacing: .06em; min-height: 30px; color: var(--ink); transition: color .4s; }
-.timer.paused { color: var(--soft); }
-.rcount { margin-top: 18px; font-size: 13px; color: var(--mute); }
-.rcount + .rstep { margin-top: 6px; }
-.timer.over { color: var(--soft); font-family: var(--sans); font-size: 14px; letter-spacing: 0; }
-.fade { opacity: 0; transition: opacity .5s ease; pointer-events: none; }
+#run.sw { padding-bottom: var(--edge); }
+.layer.sw::before { content: ""; position: absolute; inset: 0; background: #000; opacity: 0; transition: opacity .45s ease; pointer-events: none; }
+.layer.sw.dark { color: #f5f5f7; }
+.layer.sw.dark::before { opacity: 1; }
+.layer.sw > * { position: relative; width: 100%; max-width: 420px; margin: 0 auto; min-width: 0; }
+.layer.sw.out { animation: layerOut .3s ease forwards; }
+.shead { z-index: 2; display: flex; flex-direction: column; align-items: center; }
+.shead .bar { width: 100%; }
+.shead h1 { margin-top: 8px; font-size: 30px; line-height: 1.28; font-weight: 600; letter-spacing: -.025em; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.shead .sub { margin-top: 6px; font-size: 17px; line-height: 1.4; opacity: .62; min-height: 24px; font-variant-numeric: tabular-nums; }
+.layer.dark .shead .sub { font-size: 20px; }
+.shead .sub.over { font-size: 14px; }
+.stagebox { z-index: 1; display: flex; align-items: center; justify-content: center; height: 100%; }
+.sfoot { z-index: 2; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; }
 
-.erase {
-  margin-top: 26px; font-size: 22px; font-weight: 300; line-height: 1.5; white-space: pre-wrap;
-  max-width: 100%;
-}
-.erase span {
-  display: inline-block;
-  transition: opacity .9s ease, filter .9s ease, transform 1.1s var(--ease);
-}
+.switch { position: relative; flex: none; height: 148%; max-height: 900px; aspect-ratio: 702 / 1185; pointer-events: none; }
+.switch img { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; -webkit-user-select: none; user-select: none; }
+.switch img.show { opacity: 1; }
+.switch img.soft-in { transition: opacity .45s ease; }
+.switch .hit { position: absolute; left: 27%; right: 27%; top: 19%; bottom: 19%; border-radius: 999px; pointer-events: auto; -webkit-tap-highlight-color: transparent; }
+.switch .hit:focus-visible { outline: 2px solid #ff4d94; outline-offset: 4px; }
+
+.slist { list-style: none; text-align: left; font-size: 17px; line-height: 1.4; width: 100%; max-width: 280px; margin: 0 auto; }
+.slist li { display: flex; gap: 14px; padding: 5px 0; }
+.slist li span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.slist b { width: 14px; flex: none; font-weight: 600; opacity: .4; }
+.slist small { margin-left: auto; flex: none; font-size: 13px; opacity: .5; }
+.sghost { margin-top: 6px; font-size: 15px; opacity: .55; padding: 8px 16px; }
+
+.steps { display: flex; justify-content: center; gap: 8px; min-height: 30px; }
+.steps span { width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 500; color: rgba(255,255,255,.35); transition: background .3s, color .3s; }
+.steps span.c { background: #f5f5f7; color: #000; font-weight: 600; }
+.steps span.d { color: #ff7fbd; }
+#run .shead h1 { margin-top: 14px; }
+#run .shead h1.tick { animation: rise .5s var(--ease); }
+#run .quit { position: absolute; top: calc(var(--top) + 8px); left: 18px; z-index: 4; width: auto; margin: 0; font-size: 14px; opacity: .45; padding: 10px 4px; }
+.ctrls { display: flex; justify-content: center; gap: 56px; margin-bottom: 8px; }
+.cbtn i { display: flex; align-items: center; justify-content: center; width: 68px; height: 68px; border-radius: 50%; background: rgba(255,255,255,.11); box-shadow: inset 0 .5px 0 rgba(255,255,255,.25); transition: background .3s, transform .15s; }
+.cbtn:active i { transform: scale(.94); }
+.cbtn svg { width: 28px; height: 28px; fill: currentColor; }
+.cbtn svg.ln { fill: none; stroke: currentColor; stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round; }
+.cbtn em { display: block; margin-top: 8px; font-style: normal; font-size: 13px; opacity: .62; }
+.cbtn.m i { background: #f5f5f7; color: #000; }
+.ralarm { margin-bottom: 12px; font-size: 13px; opacity: .55; padding: 8px 14px; border: 1px solid rgba(255,255,255,.2); border-radius: 999px; }
+.ralarm.on { opacity: 1; }
+
+.erase { white-space: pre-wrap; margin-top: 16px; font-size: 22px; line-height: 1.45; }
+.erase span { display: inline-block; transition: opacity .9s ease, filter .9s ease, transform 1.1s var(--ease); }
 .erase.go span { opacity: 0; filter: blur(9px); transform: translateY(-10px) scale(1.08); }
-
-.ralarm { margin-top: 14px; font-size: 13px; color: var(--mute); padding: 10px 14px; border: 1px solid var(--hair); border-radius: 999px; }
-.ralarm.on { color: var(--ink); border-color: var(--ink); }
-.rbottom { flex: none; min-height: 66px; }
+.rbottom { width: 100%; }
 .rbottom.enter { animation: rise .6s var(--ease); }
+.rbottom .primary { height: 58px; }
+@media (max-height: 720px) {
+  .shead h1 { font-size: 25px; margin-top: 2px; }
+  #run .shead h1 { margin-top: 8px; }
+  .slist { font-size: 15px; } .slist li { padding: 2px 0; }
+}
 
 /* 저장 종류 고르기 */
 .keep-q { text-align: center; font-size: 14px; color: var(--mute); }
@@ -366,85 +393,14 @@ input::placeholder { color: var(--soft); }
 .choice[data-mid="yes"] { border-radius: 999px; background: #f9f9f9; box-shadow: 0 10px 22px rgba(0,0,0,.035); }
 .empty .z { -webkit-text-stroke-color: #dcdcdc; }
 
-.pill { container-type: inline-size; position: relative; width: 100%; aspect-ratio: 100 / 150; border-radius: 999px; background: #f9f9f9; border: 1px solid #efefef; box-shadow: 0 18px 36px rgba(0,0,0,.035), inset 0 2px 0 #fff; }
-.pill i { position: absolute; left: 6.5%; right: 6.5%; top: 4.4%; aspect-ratio: 1; border-radius: 50%; background: #fbfbfb; box-shadow: 0 0 0 3cqw #f4f4f4, 0 8px 18px rgba(0,0,0,.05); display: flex; align-items: center; justify-content: center; font-family: var(--light); font-style: normal; font-weight: 300; font-size: 36cqw; line-height: 1; color: #cfcfcf; }
-.pill.on { background: #fff; border-color: #fff; box-shadow: 0 34px 56px rgba(0,0,0,.09), inset 0 2px 0 #fff; }
-.pill.on i { left: 8%; right: 8%; top: 5.3%; background: var(--black); color: #fff; font-size: 42cqw; box-shadow: 0 0 0 3cqw #e4e4e4, 0 9cqw 14cqw rgba(0,0,0,.26); }
-.tri { width: 0; height: 0; margin: 0 auto; border-left: 12px solid transparent; border-right: 12px solid transparent; border-top: 17px solid #333; }
-
-/* 시작 전 */
-.line { margin-top: 6vh; display: grid; grid-template-columns: 1.3fr repeat(calc(var(--cols) - 1), minmax(0, 1fr)); gap: 14px; text-align: center; }
-.line .col { display: flex; flex-direction: column; align-items: center; min-width: 0; }
-.line .col .tri { visibility: hidden; margin-bottom: 14px; }
-.line .col.on .tri { visibility: visible; }
-.line .t { height: 3em; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 14px; font-size: 18px; line-height: 1.4; color: #a4a4a4; max-width: 100%; overflow: hidden; }
-.line .on .t { color: var(--ink); font-weight: 700; }
-.line .pill { max-width: min(180px, 23vh); }
-.line .on .pill { max-width: min(240px, 30vh); }
-.line small { margin-top: 14px; font-size: 14px; color: #8a8a8a; }
-@media (max-height: 720px) { .recap-worry { margin-top: 0; } .line { margin-top: 2vh; } .line .col .tri { margin-bottom: 6px; } .line .pill { max-width: min(180px, 19vh); } .line .on .pill { max-width: min(240px, 25vh); } .line small { margin-top: 8px; } .recap .spacer { min-height: 8px; } .recap .go { margin-top: 8px; } }
-@media (max-width: 480px) { .recap-worry { font-size: 22px; } .recap-sub { font-size: 15px; } .line { gap: 8px; } .line .t { font-size: 13px; height: 4.2em; } .line small { font-size: 12px; } }
-
-/* 실행 */
-#run { overflow-x: hidden; }
-#run .rcount { margin-top: 4px; text-align: center; }
-#run .rcenter { padding: 8px 0; }
-#run .rstep { margin-top: 0; font-weight: 700; }
-.deck { --w: min(250px, 52vw, 29vh); --move: .75s cubic-bezier(.42, 0, .18, 1); position: relative; width: 100%; margin-top: 16px; }
-.deck .tri { margin-bottom: 26px; transition: opacity .5s; }
-.stack { position: relative; height: calc(var(--w) * 1.5); transition: height var(--move); }
-.slot { position: absolute; top: 0; left: calc(50% - var(--w) / 2); width: var(--w); transform: translateX(calc(var(--w) * 2)) scale(.72); opacity: 0; transition: transform var(--move), opacity .6s ease, width var(--move), left var(--move); }
-.slot.cur { transform: none; opacity: 1; z-index: 2; }
-.slot.next { transform: translateX(calc(var(--w) * .86 + 16px)) scale(.72); opacity: 1; transition-delay: .06s; }
-.slot.prev { transform: translateX(calc(var(--w) * -.86 - 16px)) scale(.72); }
-.slot.gone { transform: translateX(calc(var(--w) * -2)) scale(.72); }
-.slot .lab { position: absolute; left: 0; right: 0; bottom: calc(100% + 14px); font-size: 19px; color: #a4a4a4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: opacity .35s ease; }
-.slot.cur .lab, .slot.prev .lab, .slot.gone .lab { opacity: 0; }
-.slot:not(.cur) .timer { opacity: 0; }
-.slot .timer { transition: opacity .3s ease; }
-.slot .pill i { isolation: isolate; left: 8%; right: 8%; top: 5.3%; font-size: 42cqw; }
-.slot .pill i::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: 50%; background: var(--black); opacity: 0; transition: opacity .65s ease; }
-.slot.cur .pill i { background: transparent; }
-.slot.cur .pill i::before { opacity: 1; }
-.slot .pill { transition: background .5s ease, box-shadow .5s ease, border-color .5s ease; }
-.slot .pill i { transition: transform .6s cubic-bezier(.34, 1.4, .64, 1), box-shadow .5s ease, color .5s ease; }
-#run.joined { animation: none; }
-#run.joined .bar, #run.joined .rworry, #run.joined .rcount, #run.joined .rstep, #run.joined .tri, #run.joined .ralarm, #run.joined .rbottom { animation: rise .5s .3s var(--ease) backwards; }
-#run.ended .slot.prev { transition-delay: 0s; }
-.deck .num { position: relative; font-size: 42cqw; transition: none; }
-.deck .num.zero { transform: none; }
-.deck .timer { position: absolute; left: 6%; right: 6%; bottom: 12%; margin: 0; font-size: 18cqw; line-height: 1.3; }
-.deck .timer.paused { font-size: 11cqw; }
-.deck .timer.over { font-size: 13px; }
-/* 끝: 0은 화면 정중앙 */
-#run { --hero: clamp(96px, min(62vw, calc(100dvh - 476px)), 264px); }
-.hero { position: fixed; z-index: 5; left: calc(50% - var(--hero) / 2); top: calc(50% - var(--hero) / 2); width: var(--hero); height: var(--hero); border-radius: 50%; background: var(--black); color: #fff; box-shadow: 0 calc(var(--hero) * .12) calc(var(--hero) * .24) rgba(0,0,0,.2); font: 300 calc(var(--hero) * .5) / 1 var(--light); pointer-events: none; }
-.hero { display: flex; align-items: center; justify-content: center; }
-#run.ending .slot:not(.cur), #run.ending .slot .lab, #run.ending .tri, #run.ending .rstep, #run.ending .slot .timer { opacity: 0; transition: opacity .25s ease; }
-#run.ending .slot.cur .pill i { transition: transform .42s cubic-bezier(.65, 0, .25, 1), box-shadow .42s ease; }
-#run.ended .deck, #run.ended .rstep { opacity: 0; transition: opacity .45s ease; }
-#run.ended .deck .slot .pill i { visibility: hidden; }
-#run .erase { position: fixed; left: 24px; right: 24px; bottom: calc(50% + var(--hero) / 2 + 32px); margin: 0; text-align: center; font-size: 19px; }
-#run .rbottom { display: flex; flex-direction: column; justify-content: flex-end; }
-@media (max-height: 720px) {
-  .deck { --w: min(250px, 52vw, 27vh); margin-top: 8px; }
-  .deck .tri { margin-bottom: 14px; }
-}
-#run .keep-q { margin: 0 0 4px; }
-#run .keep { margin: 0; }
-#run .keep-note { margin: 0 0 8px; min-height: 16px; }
-#run .rbottom .duo .primary, #run .rbottom .duo .soft { height: 60px; min-height: 0; margin: 0; }
 .duo { display: flex; gap: 14px; }
 .duo .primary { flex: 1; }
-.soft { flex: 1; height: 66px; border-radius: 999px; background: #fff; box-shadow: var(--lift); font-size: 17px; color: #8a8a8a; }
-
-/* 멈춤과 0: 손잡이가 내려앉는다 */
-.deck .slot .pill.rest { background: #ececec; border-color: #ececec; box-shadow: 0 8px 14px rgba(0,0,0,.07), inset 0 6px 14px rgba(0,0,0,.05); }
-.deck .slot .pill.rest i { transform: translateY(50cqw); box-shadow: 0 0 0 3cqw #e0e0e0, 0 2cqw 4cqw rgba(0,0,0,.22); }
-.deck .slot .pill.rest .timer { bottom: auto; top: 16%; }
-.deck .slot .pill.rest .timer.paused { color: #8a8a8a; }
-
-/* 끝: 원이 토글에서 빠져나와 혼자 남는다 */
+.soft { flex: 1; border-radius: 999px; background: #fff; box-shadow: var(--lift); font-size: 17px; color: #8a8a8a; }
+#run .keep-q { margin: 0 0 4px; color: #55555a; }
+#run .keep { margin: 0; }
+#run .keep button { color: #8e8e93; } #run .keep button.on { color: #1d1d1f; }
+#run .keep-note { margin: 0 0 8px; color: #6e6e73; }
+#run .rbottom .duo .primary, #run .rbottom .duo .soft { height: 56px; margin: 0; }
 
 /* 홈 */
 .item { align-items: center; gap: 22px; margin-bottom: 14px; padding: 14px 18px 14px 14px; border-radius: 48px; background: #f9f9f9; box-shadow: 0 14px 30px rgba(0,0,0,.035), inset 0 2px 0 #fff; }
@@ -486,7 +442,7 @@ input::placeholder { color: var(--soft); }
 </div>
 
 <section id="flow" class="layer hidden" aria-modal="true" role="dialog"></section>
-<section id="run" class="layer hidden" aria-modal="true" role="dialog"></section>
+<section id="run" class="layer sw hidden" aria-modal="true" role="dialog"></section>
 
 <div id="sheetWrap" class="hidden">
   <div class="scrim" data-close></div>
@@ -842,30 +798,30 @@ input::placeholder { color: var(--soft); }
           <button class="choice" data-mid="no"><span class="n">2</span><span class="t">이대로 갈래<small>첫 행동 → 도착점</small></span></button>
           <button class="choice" data-mid="yes"><span class="n">3</span><span class="t">하나 넣을래<small>첫 행동 → 중간 단계 → 도착점</small></span></button>
         </div>`;
-    } else if (key === 'review') {
-      const gs = flowGoalSteps();
-      const col = (n, name, min, on) => `
-        <div class="col${on ? ' on' : ''}"><div class="tri"></div><span class="t">${esc(name)}</span><div class="pill${on ? ' on' : ''}"><i>${n}</i></div>${min ? `<small>${minText(min)}</small>` : ''}</div>`;
-      const cols = gs.map((s, i) => col(gs.length - i, s.name, s.min, i === 0)).join('') + col(0, '끝', null, false);
-      const actions = flow.mode === 'quick'
-        ? `<button class="primary" id="fStart">시작</button>`
-        : `<button class="primary" id="fStart">저장하고 시작</button>
-           <button class="ghost" id="fSave">저장만 하기</button>`;
-      body = `
-        <h2 class="recap-worry">${esc(flow.worry.trim())}</h2>
-        <p class="recap-sub">${gs.length}번이면 끝낼 수 있어.</p>
-        <div class="line" style="--cols:${gs.length + 1}">${cols}</div>
-        <div class="spacer"></div>
-        <div class="go">${actions}</div>`;
     }
 
-    el.innerHTML = `
+    const bar = `
       <div class="bar">
         <button id="fBack">${flow.at === 0 ? '' : '이전'}</button>
         <span class="ticks" aria-hidden="true">${ticks}</span>
         <button id="fClose" class="homeBtn" aria-label="홈으로"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 11 12 3.5 20.5 11"/><path d="M5.5 9.5V20h13V9.5"/></svg></button>
-      </div>
-      <div class="stage enter${key === 'review' ? ' recap' : ''}">${body}</div>`;
+      </div>`;
+
+    el.classList.toggle('sw', key === 'review');
+    if (key === 'review') {
+      const gs = flowGoalSteps();
+      el.innerHTML = `
+        <div class="shead">${bar}<h1>${esc(flow.worry.trim())}</h1><p class="sub">스위치를 켜면 시작해</p></div>
+        <div class="stagebox">${switchHTML(false, '스위치 켜고 시작하기', 'fStart')}</div>
+        <div class="sfoot">
+          <ul class="slist">${gs.map((s, i) => `<li><b>${i + 1}</b><span>${esc(s.name)}</span>${s.min ? `<small>${minText(s.min)}</small>` : ''}</li>`).join('')}</ul>
+          ${flow.mode === 'quick' ? '' : '<button class="sghost" id="fSave">저장만 하기</button>'}
+        </div>`;
+      return;
+    }
+
+    el.innerHTML = `${bar}
+      <div class="stage enter">${body}</div>`;
 
     const text = $('#fText');
     if (text) {
@@ -921,9 +877,12 @@ input::placeholder { color: var(--soft); }
       const quick = flow.mode === 'quick';
       flow = null;
       if (!runAfter) { closeLayer($('#flow')); toast(`${KIND_NAME[goal.kind]}에 저장했어`); return; }
-      const from = [...document.querySelectorAll('#flow .line .pill')].map(x => x.getBoundingClientRect());
-      startRun(goal, quick ? null : goal.id, null, from);
-      closeLayer($('#flow'));
+      startRun(goal, quick ? null : goal.id);
+      // 실행 화면이 같은 자리에 겹쳐 올라오므로 시작 전 화면은 바로 치운다.
+      const fl = $('#flow');
+      fl.classList.add('hidden');
+      fl.classList.remove('sw');
+      fl.innerHTML = '';
     }
   });
 
@@ -984,7 +943,7 @@ input::placeholder { color: var(--soft); }
     const clock = t => new Date(t).toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' });
     const left = ms => { const s = Math.ceil(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
     const body = run.paused ? (run.left != null ? `멈춤 · ${left(run.left)} 남음` : '멈춤')
-      : run.endsAt ? `${clock(run.endsAt)}까지` : '다 하면 ‘했어’를 눌러 줘.';
+      : run.endsAt ? `${clock(run.endsAt)}까지` : '다 하면 ‘다음’을 눌러 줘.';
     return { title: `${run.idx + 1}/${run.goal.steps.length} · ${run.goal.steps[run.idx].name}`, body };
   }
   let noteChain = Promise.resolve(), noteShown = '';
@@ -1083,86 +1042,100 @@ input::placeholder { color: var(--soft); }
     paintPause();
     startTimer();
   }
-  function paintPause() {
-    $('#rPause').classList.toggle('hidden', !!run.paused);
-    const cur = $('#run .slot.cur .pill');
-    if (cur) cur.classList.toggle('rest', !!run.paused);
-    $('#rDone').textContent = run.paused ? '이어서 하기' : '했어';
+  // ── 스위치 ───────────────────────────
+  const FRAMES = ['f0', 'f1', 'f2', 'f3', 'f4'];
+  const ART = [...FRAMES, 'on', 'pause'];
+  ART.forEach(n => { const im = new Image(); im.src = `sw/${n}.webp`; });
+  function switchHTML(on, label, id) {
+    const first = on ? 'on' : 'f0';
+    return `<div class="switch">${ART.map(n => `<img data-f="${n}" class="${n === first ? 'show' : ''}" src="sw/${n}.webp" alt="" draggable="false">`).join('')}${id ? `<button class="hit" id="${id}" aria-label="${label}"></button>` : ''}</div>`;
+  }
+  function frame(el, name, soft) {
+    el.querySelectorAll('.switch img').forEach(im => {
+      im.classList.toggle('soft-in', !!soft);
+      im.classList.toggle('show', im.dataset.f === name);
+    });
+  }
+  let flipTimers = [];
+  function stopFlip() { flipTimers.forEach(clearTimeout); flipTimers = []; }
+  const later = (fn, ms) => flipTimers.push(setTimeout(fn, ms));
+  function setTheme(dark) {
+    $('#run').classList.toggle('dark', dark);
+    document.querySelector('meta[name="theme-color"]').content = dark ? '#000000' : '#f5f5f5';
+    document.documentElement.style.background = document.body.style.background = dark ? '#000' : '';
+  }
+  // 딸깍: 먼저 기울고, 그다음 어두워진다. 끌 때는 반대 순서.
+  function flip(toOn, done) {
+    stopFlip();
+    const el = $('#run');
+    const STEP = 55;
+    if (toOn) {
+      FRAMES.slice(1).forEach((n, i) => later(() => frame(el, n), 90 + i * STEP));
+      later(() => { setTheme(true); frame(el, run && run.paused ? 'pause' : 'on', true); done && done(); }, 90 + 4 * STEP + 110);
+    } else {
+      setTheme(false);
+      frame(el, 'f4', true);
+      FRAMES.slice(0, 4).reverse().forEach((n, i) => later(() => frame(el, n), 470 + i * STEP));
+      later(() => { done && done(); }, 470 + 4 * STEP + 120);
+    }
   }
 
-  function startRun(goal, savedId, restored, from) {
+  const SVG = {
+    pause: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="4.5" width="4" height="15" rx="1.3"/><rect x="14" y="4.5" width="4" height="15" rx="1.3"/></svg>',
+    play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 5.2v13.6c0 .9 1 1.4 1.7.9l10-6.8c.6-.4.6-1.4 0-1.8l-10-6.8c-.7-.5-1.7 0-1.7.9z"/></svg>',
+    next: '<svg class="ln" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.6 4.6L19 7.4"/></svg>'
+  };
+  function paintPause() {
+    const p = $('#rPause'), d = $('#rDone');
+    p.innerHTML = `<i>${run.paused ? SVG.play : SVG.pause}</i><em>${run.paused ? '다시 진행' : '멈춤'}</em>`;
+    p.classList.toggle('m', !!run.paused);
+    d.classList.toggle('m', !run.paused);
+    if ($('#run').classList.contains('dark')) frame($('#run'), run.paused ? 'pause' : 'on', true);
+  }
+
+  function startRun(goal, savedId, restored) {
     if (run) stopTimer();
+    stopFlip();
     run = { goal, savedId, idx: 0, phase: 'running', timer: null, keep: 'recent' };
     if (restored) Object.assign(run, { idx: restored.idx, left: restored.left, endsAt: restored.endsAt, paused: restored.paused });
     else beginStep();
     const el = $('#run');
-    el.classList.remove('hidden');
+    el.classList.remove('hidden', 'out');
     el.innerHTML = `
-      <div class="bar"><button id="rQuit">그만하기</button></div>
-      <p class="rworry" id="rWorry">${esc(goal.worry)}</p>
-      <p class="rcount" id="rCount"></p>
-      <div class="rcenter">
-        <div class="rstep" id="rStep"></div>
-        <div class="deck">
-          <div class="tri"></div>
-          <div class="stack">${[...goal.steps.map(x => x.name), '끝'].map((name, i) => `
-            <div class="slot"><span class="lab">${esc(name)}</span><div class="pill"><i><span class="num">${goal.steps.length - i}</span></i><div class="timer"></div></div></div>`).join('')}
-          </div>
-        </div>
-        <button class="ralarm" id="rAlarm"></button>
+      <button class="quit" id="rQuit">그만하기</button>
+      <div class="shead">
+        <div class="bar"></div>
+        <div class="steps" id="rSteps">${goal.steps.map((s, i) => `<span>${i + 1}</span>`).join('')}</div>
+        <h1 id="rStep"></h1>
+        <p class="sub" id="rTimer"></p>
         <p class="erase hidden" id="rErase"></p>
       </div>
-      <div class="rbottom" id="rBottom"><div class="duo"><button class="soft" id="rPause">잠시 멈춤</button><button class="primary" id="rDone">했어</button></div></div>`;
-    el.classList.remove('ended');
-    el.classList.toggle('joined', !!from);
+      <div class="stagebox">${switchHTML(!!restored)}</div>
+      <div class="sfoot">
+        <div class="rbottom" id="rBottom">
+          <button class="ralarm" id="rAlarm"></button>
+          <div class="ctrls"><button class="cbtn" id="rPause"></button><button class="cbtn" id="rDone"><i>${SVG.next}</i><em>다음</em></button></div>
+        </div>
+      </div>`;
+    setTheme(!!restored);
     paintPause();
     paintRun(false);
-    if (from) joinDeck(from);
+    if (restored) frame(el, run.paused ? 'pause' : 'on');
+    else flip(true);
   }
 
   function paintRun(animate) {
     const g = run.goal;
-    paintDeck();
-
     if (run.phase !== 'running') return;
-    const step = g.steps[run.idx];
+    document.querySelectorAll('#rSteps span').forEach((s, i) => {
+      s.className = i === run.idx ? 'c' : i < run.idx ? 'd' : '';
+      if (i === run.idx) s.setAttribute('aria-current', 'step'); else s.removeAttribute('aria-current');
+    });
     const st = $('#rStep');
-    st.textContent = step.name;
-    $('#rCount').textContent = `${g.steps.length}단계 중 ${run.idx + 1}번째`;
+    st.textContent = g.steps[run.idx].name;
     paintAlarm();
     if (animate) { st.classList.remove('tick'); void st.offsetWidth; st.classList.add('tick'); }
     startTimer();
-  }
-
-  // 알약은 숫자마다 하나씩 있고, 단계가 바뀌면 자리만 옮긴다.
-  function paintDeck() {
-    document.querySelectorAll('#run .slot').forEach((el, i) => {
-      const k = i - run.idx;
-      el.className = `slot ${k === 0 ? 'cur' : k === 1 ? 'next' : k === -1 ? 'prev' : k < 0 ? 'gone' : ''}`;
-      const num = el.querySelector('.num'), timer = el.querySelector('.timer'), pill = el.querySelector('.pill');
-      pill.classList.toggle('on', k === 0);
-      pill.classList.toggle('rest', k === 0 && !!run.paused);
-      if (k === 0) {
-        num.id = 'rNum'; timer.id = 'rTimer';
-        num.setAttribute('aria-label', `남은 칸 ${run.goal.steps.length - i}`);
-      } else { num.removeAttribute('id'); timer.removeAttribute('id'); }
-    });
-  }
-  // 시작 전 화면의 알약이 있던 자리에서 출발해 제자리로 온다.
-  function joinDeck(from) {
-    const stack = $('#run .stack').getBoundingClientRect();
-    const slots = [...document.querySelectorAll('#run .slot')];
-    const w = slots[0].offsetWidth;
-    slots.forEach((el, i) => {
-      const r = from[i];
-      if (!r) return;
-      el.style.transition = 'none';
-      el.style.opacity = 1;
-      el.style.transform = `translate(${r.left + r.width / 2 - stack.left - stack.width / 2}px, ${r.top + r.height / 2 - stack.top - w * .75}px) scale(${r.width / w})`;
-    });
-    void stack.width;
-    $('#run').offsetWidth;
-    slots.forEach(el => { el.style.transition = ''; el.style.opacity = ''; el.style.transform = ''; });
   }
 
   function startTimer() {
@@ -1188,100 +1161,49 @@ input::placeholder { color: var(--soft); }
 
   function stepDone() {
     if (!run || run.phase !== 'running') return;
-    if (run.paused) return togglePause();
     run.idx++;
     if (run.idx < run.goal.steps.length) { beginStep(); return paintRun(true); }
     finish();
   }
 
-  // 0이 되면: 단계가 사라지고, 고민 문장이 한 글자씩 지워지고, 0만 남는다.
+  // 0이 되면: 스위치가 꺼지고 밝아진 뒤, 고민 문장이 한 글자씩 지워진다.
   function finish() {
     run.phase = 'erasing';
     stopTimer();
     clearRun();
-    ['#rCount', '#rTimer', '#rQuit', '#rPause', '#rAlarm'].forEach(s => $(s).classList.add('fade'));
-    const bottom = $('#rBottom');
-    // 아래 선택지가 나타날 자리를 미리 잡아 두어 0이 흔들리지 않게 한다.
-    const need = run.savedId ? 66 : 168;
-    bottom.style.minHeight = `${need}px`;
-    bottom.innerHTML = '';
-    // 박자: 내려감 → 쉼 → 0이 커지고 고민 문장이 따라 내려옴 → 쉼 → 지워짐 → 쉼 → 버튼
-    const el = $('#run');
-    const pill = $('#run .slot.cur .pill');
-    el.classList.add('ending');
-    // 홈 화면 앱은 상태바 아래에서 시작해서, 그 절반만큼 올려야 0이 눈에 보이는 화면 정중앙에 온다.
-    const bar = navigator.standalone ? Math.min(80, Math.max(0, screen.height - innerHeight)) : 0;
-    // 크기와 자리는 여기서 한 번만 px로 정한다. 사파리 주소창이 늘고 줄어도 0은 움직이지 않는다.
-    const W = innerWidth, H = innerHeight;
-    // 컴퓨터는 주소창·탭만큼 화면이 아래로 밀려 있어서, 창이 아니라 모니터의 정중앙에 맞춘다.
-    let cy = H / 2 - bar / 2;
-    if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
-      const pageTop = screenY + Math.max(0, outerHeight - H) - (screen.availTop || 0);
-      const mid = screen.height / 2 - (screen.availTop || 0) - pageTop;
-      cy = Math.min(H / 2, Math.max(H * .42, mid));
-    }
-    const room = H - parseFloat(getComputedStyle(el).paddingBottom) - need - 12;
-    const D = Math.round(Math.max(120, Math.min(W * .6, H * .36, 260, 2 * (room - cy))));
-    el.style.setProperty('--hero', `${D}px`);
-    $('#rNum').textContent = '0';
-    pill.classList.add('rest');
-    const HOLD = 700;   // 내려가는 시간 .42s + 바닥에서 한 박자 쉼
-    setTimeout(() => {
-      if (!pill.isConnected) return;
-      const from = pill.querySelector('i').getBoundingClientRect();
-      const hero = document.createElement('div');
-      hero.className = 'hero';
-      hero.textContent = '0';
-      hero.style.left = `${Math.round((W - D) / 2)}px`;
-      hero.style.top = `${Math.round(cy - D / 2)}px`;
-      el.append(hero);
-      el.classList.add('ended');
-      const to = hero.getBoundingClientRect();
-      const dx = from.left + from.width / 2 - (to.left + to.width / 2);
-      const dy = from.top + from.height / 2 - (to.top + to.height / 2);
-      // 시작 모습(테두리·그림자)을 손잡이와 똑같이 맞춰, 바꿔 끼우는 순간이 안 보이게 한다.
-      const d = to.width;
-      hero.animate([
-        { transform: `translate(${dx}px, ${dy}px) scale(${from.width / d})`,
-          boxShadow: `0 0 0 ${d * .0357}px rgba(224,224,224,1), 0 ${d * .0238}px ${d * .0476}px rgba(0,0,0,.22)` },
-        { transform: 'none', boxShadow: `0 0 0 0 rgba(224,224,224,0), 0 ${d * .12}px ${d * .24}px rgba(0,0,0,.2)` }
-      ], { duration: 950, easing: 'cubic-bezier(.65, 0, .25, 1)', fill: 'backwards' });
-    }, HOLD);
-
     const g = run.goal;
     if (run.savedId) {
       const saved = find(run.savedId);
       if (saved) { saved.doneCount = (saved.doneCount || 0) + 1; saved.lastDoneAt = Date.now(); save(); }
     }
+    ['#rSteps', '#rTimer', '#rStep', '#rQuit'].forEach(s => $(s).classList.add('hidden'));
+    const bottom = $('#rBottom');
+    bottom.innerHTML = '';
 
     const erase = $('#rErase');
-    erase.style.bottom = 'auto';
     const chars = Array.from(g.worry);
     const n = chars.length;
     const per = Math.max(28, Math.min(70, 1500 / Math.max(n, 1)));
     erase.innerHTML = chars.map((c, i) =>
       c === ' ' ? ' ' : `<span style="transition-delay:${Math.round(i * per)}ms">${esc(c)}</span>`).join('');
-
-    // 다 사라진 것들은 자리도 비운다 (작은 화면에서 스크롤이 생기지 않게)
-    setTimeout(() => el.querySelectorAll('.deck, #rStep, #rCount, #rAlarm').forEach(x => x.classList.add('hidden')), HOLD + 500);
-    // 위에 있던 고민 문장이 그대로 0 위까지 내려온다 (새로 띄우지 않고 같은 자리·크기에서 출발).
-    const src = $('#rWorry'), sr = src.getBoundingClientRect(), css = getComputedStyle(src);
     erase.classList.remove('hidden');
-    // 긴 문장은 여러 줄이 되므로, 아랫줄이 0에 닿지 않게 높이만큼 올린다.
-    erase.style.top = `${Math.round(Math.max(16, cy - D / 2 - 28 - erase.offsetHeight))}px`;
-    const er = erase.getBoundingClientRect();
-    const k = parseFloat(css.fontSize) / parseFloat(getComputedStyle(erase).fontSize);
-    const from = { transform: `translateY(${sr.top + sr.height / 2 - (er.top + er.height / 2)}px) scale(${k})`, color: css.color };
-    const move = { duration: 950, delay: HOLD, easing: 'cubic-bezier(.65, 0, .25, 1)', fill: 'both' };
-    erase.animate([from, { transform: 'none', color: getComputedStyle(erase).color }], move);
-    src.style.visibility = 'hidden';
-    setTimeout(() => erase.classList.add('go'), HOLD + 1650);
-    const eraseEnd = HOLD + 1650 + n * per + 900;
-    setTimeout(() => {
-      erase.classList.add('hidden');
-    }, eraseEnd);
+
     const ending = run;
-    setTimeout(() => { if (run === ending) { run.phase = 'done'; renderEnd(); } }, eraseEnd + 300);
+    flip(false, () => {
+      later(() => erase.classList.add('go'), 500);
+      later(() => {
+        if (run !== ending) return;
+        erase.classList.add('hidden');
+        const st = $('#rStep'), sub = $('#rTimer');
+        st.textContent = '고민이 꺼졌어';
+        sub.textContent = `${g.steps.length}번 만에, 0`;
+        sub.classList.remove('paused', 'over');
+        st.classList.remove('hidden', 'tick'); sub.classList.remove('hidden');
+        void st.offsetWidth; st.classList.add('tick');
+        run.phase = 'done';
+        renderEnd();
+      }, 500 + 900 + n * per);
+    });
   }
 
   function renderEnd() {
@@ -1313,8 +1235,10 @@ input::placeholder { color: var(--soft); }
 
   function endRun(afterHome) {
     stopTimer();
+    stopFlip();
     clearRun();
     run = null;
+    setTheme(false);
     closeLayer($('#run'));
     renderHome();
     afterHome && afterHome();
