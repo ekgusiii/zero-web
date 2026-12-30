@@ -1045,10 +1045,10 @@ input::placeholder { color: var(--soft); }
   // ── 스위치 ───────────────────────────
   const FRAMES = ['f0', 'f1', 'f2', 'f3', 'f4'];
   const ART = [...FRAMES, 'on', 'pause'];
-  ART.forEach(n => { const im = new Image(); im.src = `sw/${n}.webp`; });
+  ART.forEach(n => { const im = new Image(); im.src = `sw/${n}.webp?v=2`; });
   function switchHTML(on, label, id) {
     const first = on ? 'on' : 'f0';
-    return `<div class="switch">${ART.map(n => `<img data-f="${n}" class="${n === first ? 'show' : ''}" src="sw/${n}.webp" alt="" draggable="false">`).join('')}${id ? `<button class="hit" id="${id}" aria-label="${label}"></button>` : ''}</div>`;
+    return `<div class="switch">${ART.map(n => `<img data-f="${n}" class="${n === first ? 'show' : ''}" src="sw/${n}.webp?v=2" alt="" draggable="false">`).join('')}${id ? `<button class="hit" id="${id}" aria-label="${label}"></button>` : ''}</div>`;
   }
   function frame(el, name, soft) {
     el.querySelectorAll('.switch img').forEach(im => {
