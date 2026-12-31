@@ -302,7 +302,7 @@ input::placeholder { color: var(--soft); }
 .switch img { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; -webkit-user-select: none; user-select: none; }
 .switch img.show { opacity: 1; }
 .switch img.soft-in { transition: opacity .45s ease; }
-.switch .hit { position: absolute; left: 27%; right: 27%; top: 19%; bottom: 19%; border-radius: 999px; pointer-events: auto; -webkit-tap-highlight-color: transparent; }
+.switch .hit { position: absolute; left: 27%; right: 27%; top: 19%; bottom: 19%; width: 46%; height: 62%; border-radius: 999px; pointer-events: auto; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 .switch .hit:focus-visible { outline: 2px solid #ff4d94; outline-offset: 4px; }
 
 .slist { list-style: none; text-align: left; font-size: 17px; line-height: 1.4; width: 100%; max-width: 280px; margin: 0 auto; }
@@ -1070,8 +1070,8 @@ input::placeholder { color: var(--soft); }
     const el = $('#run');
     const STEP = 55;
     if (toOn) {
-      FRAMES.slice(1).forEach((n, i) => later(() => frame(el, n), 90 + i * STEP));
-      later(() => { setTheme(true); frame(el, run && run.paused ? 'pause' : 'on', true); done && done(); }, 90 + 4 * STEP + 110);
+      FRAMES.slice(1).forEach((n, i) => later(() => frame(el, n), i * 40));
+      later(() => { setTheme(true); frame(el, run && run.paused ? 'pause' : 'on', true); done && done(); }, 4 * 40 + 20);
     } else {
       setTheme(false);
       frame(el, 'f4', true);
@@ -1090,13 +1090,15 @@ input::placeholder { color: var(--soft); }
     p.innerHTML = `<i>${run.paused ? SVG.play : SVG.pause}</i><em>${run.paused ? '다시 진행' : '멈춤'}</em>`;
     p.classList.toggle('m', !!run.paused);
     d.classList.toggle('m', !run.paused);
+    const sw = $('#rSwitch');
+    if (sw) sw.setAttribute('aria-label', run.paused ? '다시 진행' : '멈춤');
     if ($('#run').classList.contains('dark')) frame($('#run'), run.paused ? 'pause' : 'on', true);
   }
 
   function startRun(goal, savedId, restored) {
     if (run) stopTimer();
     stopFlip();
-    run = { goal, savedId, idx: 0, phase: 'running', timer: null, keep: 'recent' };
+    run = { goal, savedId, idx: 0, phase: 'running', timer: null, keep: 'recent', startedAt: restored ? 0 : Date.now() };
     if (restored) Object.assign(run, { idx: restored.idx, left: restored.left, endsAt: restored.endsAt, paused: restored.paused });
     else beginStep();
     const el = $('#run');
@@ -1110,7 +1112,7 @@ input::placeholder { color: var(--soft); }
         <p class="sub" id="rTimer"></p>
         <p class="erase hidden" id="rErase"></p>
       </div>
-      <div class="stagebox">${switchHTML(!!restored)}</div>
+      <div class="stagebox">${switchHTML(!!restored, '멈춤', 'rSwitch')}</div>
       <div class="sfoot">
         <div class="rbottom" id="rBottom">
           <button class="ralarm" id="rAlarm"></button>
@@ -1179,6 +1181,8 @@ input::placeholder { color: var(--soft); }
     ['#rSteps', '#rTimer', '#rStep', '#rQuit'].forEach(s => $(s).classList.add('hidden'));
     const bottom = $('#rBottom');
     bottom.innerHTML = '';
+    const sw = $('#rSwitch');
+    if (sw) sw.remove();
 
     const erase = $('#rErase');
     const chars = Array.from(g.worry);
@@ -1249,6 +1253,8 @@ input::placeholder { color: var(--soft); }
     if (!run) return;
     if (t.closest('#rDone')) return stepDone();
     if (t.closest('#rPause')) return togglePause();
+    // 켤 때 두 번 눌려서 바로 멈추지 않게 잠깐은 무시
+    if (t.closest('#rSwitch')) return Date.now() - run.startedAt > 600 ? togglePause() : undefined;
     if (t.closest('#rAlarm')) return toggleAlarm();
     if (t.closest('#rQuit') && run.phase === 'running') {
       // 바로 시작하기를 도중에 그만두면 적은 내용은 최근에 남겨 둔다.
