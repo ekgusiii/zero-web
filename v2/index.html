@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f5f5f5">
+<meta name="theme-color" content="#d8d8d9">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -77,38 +77,55 @@ input::placeholder { color: var(--soft); }
 #app { opacity: 0; transition: opacity .5s ease; }
 #app.on { opacity: 1; }
 
-/* ── 마이 페이지 ─────────────────────── */
-#home {
-  min-height: 100dvh;
-  padding: calc(var(--top) + 22px) var(--side) calc(var(--bot) + 150px);
-  max-width: 560px; margin: 0 auto;
-}
-.top { display: flex; align-items: baseline; justify-content: space-between; }
-.brand { font-family: var(--light); font-weight: 300; font-size: 17px; letter-spacing: .22em; }
-.slogan { font-size: 13px; color: var(--mute); letter-spacing: .02em; }
+/* ── 홈: 화면 전체가 스위치 (윗면 = 고른 고민, 아랫면 = 나머지) ── */
+#home { position: fixed; inset: 0; display: grid; grid-template-rows: minmax(300px, 47%) minmax(0, 1fr); color: #1d1d1f; }
+#home > * { padding-left: max(20px, calc(50% - 260px)); padding-right: max(20px, calc(50% - 260px)); min-height: 0; }
+.face1 { display: flex; flex-direction: column; padding-top: calc(var(--top) + 12px); padding-bottom: 20px; background: linear-gradient(200deg, #dcdcdd, #cbcbcd); }
+.face2 { overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; background: linear-gradient(200deg, #bcbcbe, #b0b0b2); box-shadow: inset 0 1px 0 rgba(255,255,255,.4); padding-top: 8px; padding-bottom: calc(var(--bot) + 20px); }
+.htop { display: flex; align-items: center; gap: 10px; flex: none; }
+.tabs { flex: 1; display: flex; height: 46px; padding: 4px; border-radius: 999px; background: #c6c6c8; box-shadow: inset 0 2px 6px rgba(0,0,0,.2), inset 0 -1px 0 rgba(255,255,255,.6); }
+.tabs button { flex: 1; border-radius: 999px; font-size: 15px; color: rgba(29,29,31,.62); transition: color .3s; }
+.tabs button.on { color: #1d1d1f; font-weight: 700; }
+.tabs button.on, .plus { background: linear-gradient(20deg, #d8d8d9, #cbcbcd); box-shadow: 3px -3px 8px rgba(0,0,0,.18), inset 0 0 0 1px rgba(255,255,255,.6); }
+.plus { flex: none; width: 46px; height: 46px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+.plus:active { transform: scale(.94); }
+.pick { flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; align-items: center; }
+.slot { flex: 1; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center; }
+.pick h1 { flex: none; max-width: 100%; padding: 0 34px; font-size: 27px; line-height: 1.3; font-weight: 700; letter-spacing: -.02em; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.pick p { flex: none; max-width: 100%; margin-top: 3px; font-size: 15px; opacity: .66; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pickwrap { position: relative; flex: 1; min-height: 0; display: flex; }
+.pickwrap .more { position: absolute; right: -8px; bottom: 2px; }
+.pickwrap.swap .pick h1, .pickwrap.swap .pick p { animation: rise .45s var(--ease); }
+.more { flex: none; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; opacity: .5; }
+.more:active { opacity: .25; }
+#home.zoomed .s3 { visibility: hidden; }
 
-.tabs { display: flex; align-items: baseline; gap: 12px; margin-top: 46px; }
-.tabs button {
-  font-size: 27px; font-weight: 300; color: var(--soft);
-  padding: 4px 0; transition: color .35s ease;
-}
-.tabs button.on { color: var(--ink); font-weight: 400; }
-.tabs i { font-style: normal; color: var(--soft); font-size: 20px; }
-.tabnote { margin-top: 10px; font-size: 12px; color: var(--mute); min-height: 16px; }
+/* 두께가 있는 스위치. 정면(p=1)이면 f0 그림과 똑같아진다 */
+.s3 { position: relative; aspect-ratio: 702 / 1185; transform-style: preserve-3d; pointer-events: none; will-change: transform; }
+.s3 > * { position: absolute; }
+.s3 .base { inset: 0; width: 100%; height: 100%; }
+/* 윗면·아랫면은 겹치지 않는 조각이라야 앞뒤 순서가 안 꼬인다 */
+.s3 .u, .s3 .d { left: 29.2%; width: 41.7%; backface-visibility: hidden; background: linear-gradient(90deg, #a9a9ab, #808083 50%, #59595c); }
+.s3 .u { top: 20.8%; height: 30.5%; border-radius: 999px 999px 0 0; transform-origin: 50% 100%; }
+.s3 .d { top: 51.3%; height: 28.7%; border-radius: 0 0 999px 999px; transform-origin: 50% 0; }
+.s3 b.u, .s3 b.d { background: url(sw/f0.webp?v=3) no-repeat; }
+.s3 b.u { background-size: 239.8% 327.9%; background-position: 50.1% 29.9%; }
+.s3 b.d { background-size: 239.8% 348.4%; background-position: 50.1% 71.9%; }
+.slot .s3 { height: 172%; max-height: 420px; flex: none; }
 
-#list { margin-top: 30px; }
+/* 고른 뒤 정면으로 다가간 화면 */
+#flow.ready { background: none; }
+#flow.ready > .zbg { position: absolute; inset: 0; max-width: none; opacity: 0; background: linear-gradient(25deg, #d9d9da, #c9c9ca 45%, #bcbcbe); }
+#flow.ready .shead, #flow.ready .sfoot { opacity: 0; }
+
 #list.swap { animation: rise .45s var(--ease); }
 @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 
-.item {
-  display: flex; align-items: flex-start; gap: 20px; width: 100%;
-  text-align: left; padding: 18px 0;
-  transition: opacity .3s ease, transform .3s ease;
-}
-.item:active { opacity: .45; }
-.item { position: relative; }
-.item .b { flex: 1; padding-right: 44px; }
-.editIco { position: absolute; right: 0; top: 14px; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: transparent; color: var(--soft); opacity: .7; }
+.item { display: flex; align-items: center; min-height: 62px; border-bottom: 1px solid rgba(0,0,0,.09); transition: opacity .3s ease, transform .3s ease; }
+.item:last-child { border-bottom: 0; }
+.item .go1 { flex: 1; min-width: 0; text-align: left; padding: 9px 0 9px 6px; display: flex; align-items: center; gap: 12px; }
+.item .go1:active { opacity: .45; }
+.editIco { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: transparent; color: var(--soft); opacity: .7; }
 .editIco:active { opacity: .35; }
 .sheet .head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .sheet .head .editIco { position: static; flex: none; margin-top: -4px; }
@@ -136,36 +153,17 @@ input::placeholder { color: var(--soft); }
 .node.zero .dot { background: var(--ink); color: #fff; }
 .node.zero .mid { font-size: 18px; font-weight: 700; }
 .efoot { position: sticky; bottom: 0; background: var(--paper); padding-top: 14px; }
-.item .n {
-  font-family: var(--light); font-weight: 300; font-size: 54px; line-height: .86;
-  width: 34px; flex: none; text-align: left; letter-spacing: -.02em;
-}
-.item .b { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding-top: 2px; }
-.item .w { font-size: 18px; line-height: 1.4; }
-.item .s { font-size: 13.5px; color: var(--mute); line-height: 1.45; }
-.item .m { font-size: 11.5px; color: var(--soft); letter-spacing: .02em; }
+.item .b { flex: 1; min-width: 0; }
+.item .w, .item .s { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.item .w { font-size: 17px; line-height: 1.4; font-weight: 500; }
+.item .s { font-size: 13px; line-height: 1.4; opacity: .68; }
+.item .c { flex: none; font-size: 13px; opacity: .6; }
+.item .more { margin-right: -8px; }
 .item.fresh { animation: rise .7s var(--ease); }
 .item.leave { opacity: 0; transform: translateX(16px); }
 
-.empty { padding-top: 40px; }
-.empty .z {
-  font-family: var(--light); font-weight: 300; font-size: 150px; line-height: 1;
-  color: transparent; -webkit-text-stroke: 1px var(--hair);
-}
-.empty p { margin-top: 14px; font-size: 16px; color: var(--mute); line-height: 1.6; }
-
-.make {
-  margin-top: 26px; font-size: 15px; color: var(--mute);
-  padding: 8px 0; display: inline-flex; align-items: center; gap: 8px;
-}
-.make::before { content: "+"; font-family: var(--light); font-size: 22px; line-height: 1; }
-
-.dock {
-  position: fixed; left: 0; right: 0; bottom: 0; z-index: 5;
-  padding: 26px var(--side) calc(var(--bot) + 18px);
-  background: linear-gradient(to top, var(--paper) 62%, rgba(245,245,245,0));
-}
-.dock .primary { max-width: 504px; margin: 0 auto; display: block; }
+.empty { padding: 34px 6px; font-size: 16px; line-height: 1.6; opacity: .66; text-align: center; }
+.tabnote { padding: 16px 6px 0; font-size: 12.5px; opacity: .6; text-align: center; }
 
 .primary {
   width: 100%; height: 66px; border-radius: 20px;
@@ -302,6 +300,9 @@ input::placeholder { color: var(--soft); }
 .switch img { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; -webkit-user-select: none; user-select: none; }
 .switch img.show { opacity: 1; }
 .switch img.soft-in { transition: opacity .45s ease; }
+.switch.moving img:not(.s3 img) { opacity: 0; }
+.switch .s3 { position: absolute; inset: 0; }
+.switch .s3 img { opacity: 1; }
 .switch .hit { position: absolute; left: 27%; right: 27%; top: 19%; bottom: 19%; width: 46%; height: 62%; border-radius: 999px; pointer-events: auto; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 .switch .hit:focus-visible { outline: 2px solid #ff4d94; outline-offset: 4px; }
 
@@ -391,7 +392,6 @@ input::placeholder { color: var(--soft); }
 .primary:disabled { box-shadow: none; }
 .choice { background: #fff; border-color: #fff; border-radius: 999px; box-shadow: var(--lift); padding-left: 32px; }
 .choice[data-mid="yes"] { border-radius: 999px; background: #f9f9f9; box-shadow: 0 10px 22px rgba(0,0,0,.035); }
-.empty .z { -webkit-text-stroke-color: #dcdcdc; }
 
 .duo { display: flex; gap: 14px; }
 .duo .primary { flex: 1; }
@@ -401,14 +401,6 @@ input::placeholder { color: var(--soft); }
 #run .keep button { color: #8e8e93; } #run .keep button.on { color: #1d1d1f; }
 #run .keep-note { margin: 0 0 8px; color: #6e6e73; }
 #run .rbottom .duo .primary, #run .rbottom .duo .soft { height: 56px; margin: 0; }
-
-/* 홈 */
-.item { align-items: center; gap: 22px; margin-bottom: 14px; padding: 14px 18px 14px 14px; border-radius: 48px; background: #f9f9f9; box-shadow: 0 14px 30px rgba(0,0,0,.035), inset 0 2px 0 #fff; }
-.item:first-child { background: #fff; box-shadow: 0 26px 48px rgba(0,0,0,.08), inset 0 2px 0 #fff; }
-.item .n { width: 72px; height: 72px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: #fbfbfb; color: #bdbdbd; font-size: 36px; box-shadow: 0 0 0 4px #f3f3f3, 0 8px 16px rgba(0,0,0,.05); }
-.item:first-child .n { background: var(--black); color: #fff; box-shadow: 0 0 0 4px #e4e4e4, 0 12px 22px rgba(0,0,0,.24); }
-.item .editIco { right: 18px; top: 50%; margin-top: -20px; }
-.item .b { padding-top: 0; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
@@ -421,24 +413,22 @@ input::placeholder { color: var(--soft); }
 
 <div id="app">
   <main id="home">
-    <header class="top">
-      <div class="brand" aria-label="ZERO">ZERO</div>
-      <div class="slogan">3번이면 0.</div>
-    </header>
-
-    <nav class="tabs" role="tablist">
-      <button data-tab="routine" role="tab">루틴</button><i>·</i>
-      <button data-tab="long" role="tab">장기</button><i>·</i>
-      <button data-tab="recent" role="tab">최근</button>
-    </nav>
-    <p class="tabnote" id="tabnote"></p>
-
-    <section id="list" aria-live="polite"></section>
+    <section class="face1">
+      <div class="htop">
+        <nav class="tabs" role="tablist" aria-label="고민 종류">
+          <button data-tab="routine" role="tab">루틴</button>
+          <button data-tab="long" role="tab">장기</button>
+          <button data-tab="recent" role="tab">최근</button>
+        </nav>
+        <button class="plus" id="quick" aria-label="새 고민 시작하기"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg></button>
+      </div>
+      <div class="pickwrap" id="pickwrap">
+        <button class="pick" id="pick"><span class="slot" id="slot"></span><h1 id="pName"></h1><p id="pPath"></p></button>
+        <button class="more" id="pMore" aria-label="수정, 옮기기, 지우기"></button>
+      </div>
+    </section>
+    <section class="face2" id="face2"><div id="list" aria-live="polite"></div></section>
   </main>
-
-  <div class="dock">
-    <button class="primary" id="quick">바로 시작하기</button>
-  </div>
 </div>
 
 <section id="flow" class="layer hidden" aria-modal="true" role="dialog"></section>
@@ -663,6 +653,111 @@ input::placeholder { color: var(--soft); }
 
   // ── 마이 페이지 ──────────────────────
   let freshId = null;
+  let picked = null;   // 윗면에 올라온 고민
+  const DOTS = '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg>';
+  const pathOf = g => g.steps.map(s => s.name).join(' → ');
+
+  // ── 3D 스위치 ────────────────────────
+  // p=0: 비스듬히 내려다본 작은 스위치, p=1: 정면
+  const LAYERS = 9;
+  function s3HTML() {
+    let side = '';
+    for (let i = 0; i < LAYERS; i++) side += '<i class="u"></i><i class="d"></i>';
+    return `<div class="s3"><img class="base" src="sw/f0.webp?v=3" alt="" draggable="false">${side}<b class="u"></b><b class="d"></b></div>`;
+  }
+  function pose(el, p, w, move = '', dist = w * 3, scale = 1) {
+    const q = 1 - p;
+    el.style.transform = `${move} perspective(${dist}px) scale3d(${scale},${scale},${scale}) rotateX(${50 * q}deg) rotateZ(${-32 * q}deg)`;
+    const T = w * .07 * q, A = -13 * q;
+    ['u', 'd'].forEach(c => el.querySelectorAll('.' + c).forEach((n, i) => {
+      const k = (i + (i === LAYERS ? 0 : .2)) / LAYERS;
+      n.style.transform = `translateZ(${T * k}px) rotateX(${c === 'u' ? A * k : 0}deg)`;
+      if (n.tagName === 'I') n.style.visibility = q < .002 ? 'hidden' : '';
+    }));
+  }
+  function poseHome() {
+    const el = $('#slot .s3');
+    if (el && el.offsetWidth) pose(el, 0, el.offsetWidth);
+  }
+  $('#slot').innerHTML = s3HTML();
+  $('#pMore').innerHTML = DOTS;
+  window.addEventListener('resize', poseHome);
+  new ResizeObserver(poseHome).observe($('#slot'));
+
+  // 고민을 고르면 작은 스위치가 가운데로 커지면서 시점이 정면으로 돈다
+  let zoomRaf = 0;
+  function zoom(open, done) {
+    cancelAnimationFrame(zoomRaf);
+    const el = $('#flow'), box = el.querySelector('.switch'), s3 = box.querySelector('.s3');
+    const small = $('#slot .s3'), slot = $('#slot').getBoundingClientRect(), r = box.getBoundingClientRect();
+    const k = small.offsetWidth / r.width;
+    const dx = slot.left + slot.width / 2 - (r.left + r.width / 2), dy = slot.top + slot.height / 2 - (r.top + r.height / 2);
+    const text = el.querySelectorAll('.shead, .sfoot'), bg = el.querySelector('.zbg');
+    const clamp = v => Math.max(0, Math.min(1, v));
+    const draw = t => {
+      const p = t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+      const sc = k * Math.pow(1 / k, p);                          // 카메라가 다가가는 느낌은 비율로
+      const m = k < 1 ? (1 - sc) / (1 - k) : 1 - p;               // 커지는 만큼 가운데로
+      pose(s3, p, r.width, `translate(${dx * m}px, ${dy * m}px)`, r.width * 3 * sc, sc);
+      bg.style.opacity = clamp(p * 1.8);
+      text.forEach(n => { n.style.opacity = clamp((p - .72) / .28); });
+    };
+    s3.style.visibility = '';
+    box.classList.add('moving');
+    $('#home').classList.add('zoomed');
+    const ms = matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : open ? 900 : 620;
+    let from = null;
+    draw(open ? 0 : 1);
+    const step = now => {
+      if (from === null) from = now;
+      const t = clamp((now - from) / ms);
+      draw(open ? t : 1 - t);
+      if (t < 1) { zoomRaf = requestAnimationFrame(step); return; }
+      if (open) { box.classList.remove('moving'); s3.style.visibility = 'hidden'; }
+      else $('#home').classList.remove('zoomed');
+      done && done();
+    };
+    zoomRaf = requestAnimationFrame(step);
+  }
+
+  function openReady(id) {
+    const g = find(id);
+    if (!g || flow || run) return;
+    flow = { mode: 'saved', id };
+    const el = $('#flow');
+    el.classList.remove('hidden', 'out');
+    el.classList.add('sw', 'ready');
+    el.innerHTML = `
+      <div class="zbg"></div>
+      <div class="shead"><div class="bar"><button id="fBack">이전</button><span></span><button aria-hidden="true" tabindex="-1"></button></div><h1>${esc(g.worry)}</h1><p class="sub">스위치를 켜면 시작해</p></div>
+      <div class="stagebox">${switchHTML(false, '스위치 켜고 시작하기', 'fStart')}</div>
+      <div class="sfoot"><ul class="slist">${g.steps.map((s, i) => `<li><b>${i + 1}</b><span>${esc(s.name)}</span>${s.min ? `<small>${minText(s.min)}</small>` : ''}</li>`).join('')}</ul></div>`;
+    el.querySelector('.switch').insertAdjacentHTML('beforeend', s3HTML());
+    zoom(true, () => {
+      if (!flow || flow.id !== id) return;
+      flow.shown = true;
+      picked = id;
+      renderHome();
+    });
+  }
+  function clearReady() {
+    const el = $('#flow');
+    cancelAnimationFrame(zoomRaf);
+    flow = null;
+    el.classList.add('hidden');
+    el.classList.remove('sw', 'ready');
+    el.innerHTML = '';
+    $('#home').classList.remove('zoomed');
+  }
+  function readyClick(t) {
+    if (!flow.shown || flow.leaving) return;     // 움직이는 동안은 누르지 않은 걸로
+    if (t.closest('#fBack')) { flow.leaving = true; return zoom(false, clearReady); }
+    if (t.closest('#fStart')) {
+      const g = find(flow.id);
+      if (g) startRun(g, g.id);
+      clearReady();
+    }
+  }
 
   function renderHome(animate) {
     purge();
@@ -671,66 +766,54 @@ input::placeholder { color: var(--soft); }
       b.classList.toggle('on', on);
       b.setAttribute('aria-selected', on);
     });
-    $('#tabnote').textContent = db.tab === 'recent' ? `${RECENT_DAYS}일 뒤 자동 삭제` : '';
 
-    const goals = db.goals
-      .filter(g => g.kind === db.tab)
-      .sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0));
+    // 마지막에 켠(또는 만든) 고민이 먼저. 고른 게 있으면 그게 윗면에 온다.
+    const at = g => Math.max(g.savedAt || 0, g.lastDoneAt || 0);
+    const goals = db.goals.filter(g => g.kind === db.tab).sort((a, b) => at(b) - at(a));
+    const top = goals.find(g => g.id === (freshId || picked)) || goals[0] || null;
+    picked = top && top.id;
 
-    let html = '';
-    if (!goals.length) {
-      const line = {
-        recent: '아직 비어 있어.<br>고민이 생기면 아래에서 바로.',
-        routine: '반복되는 고민을 여기에 두자.',
-        long: '오래 걸리는 고민을 여기에 두자.'
-      }[db.tab];
-      html = `<div class="empty"><div class="z" aria-hidden="true">0</div><p>${line}</p></div>`;
-    } else {
-      html = goals.map(g => {
-        const path = [g.steps[0], g.steps[g.steps.length - 1]].map(s => esc(s.name)).join(' → ');
-        const meta = [];
-        if (g.kind === 'recent') meta.push(`${daysLeft(g)}일 뒤 사라짐`);
-        if (g.doneCount) meta.push(`0 × ${g.doneCount}`);
-        return `<button class="item${g.id === freshId ? ' fresh' : ''}" data-id="${g.id}">
-          <span class="n" aria-label="남은 칸 ${g.steps.length}">${g.steps.length}</span>
-          <span class="b">
-            <span class="w">${esc(g.worry)}</span>
-            <span class="s">${path}</span>
-            ${meta.length ? `<span class="m">${meta.join('  ·  ')}</span>` : ''}
-          </span>
-          <span class="editIco" data-edit="${g.id}" role="button" aria-label="수정"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg></span>
-        </button>`;
-      }).join('');
-    }
-    if (db.tab !== 'recent') html += `<button class="make" id="make">새로 만들기</button>`;
+    $('#pName').textContent = top ? top.worry : '지금 고민이 뭐야?';
+    $('#pPath').textContent = top ? pathOf(top) : '3번이면 0.';
+    $('#pMore').classList.toggle('hidden', !top);
 
+    const rest = goals.filter(g => g !== top);
+    const line = { recent: '고민이 생기면 스위치를 눌러.', routine: '반복되는 고민을 여기에 두자.', long: '오래 걸리는 고민을 여기에 두자.' }[db.tab];
     const list = $('#list');
-    list.innerHTML = html;
+    list.innerHTML = (goals.length ? rest.map(g => `
+      <div class="item" data-id="${g.id}">
+        <button class="go1"><span class="b"><span class="w">${esc(g.worry)}</span><span class="s">${esc(pathOf(g))}</span></span><span class="c">${g.steps.length}번</span></button>
+        <button class="more" data-more aria-label="${esc(g.worry)} 수정, 옮기기, 지우기">${DOTS}</button>
+      </div>`).join('') : `<p class="empty">${line}</p>`)
+      + (db.tab === 'recent' && goals.length ? `<p class="tabnote">최근은 ${RECENT_DAYS}일 뒤 자동 삭제</p>` : '');
     freshId = null;
-    if (animate) {
-      list.classList.remove('swap');
-      void list.offsetWidth;
-      list.classList.add('swap');
-    }
+    if (animate) [list, $('#pickwrap')].forEach(el => {
+      el.classList.remove('swap');
+      void el.offsetWidth;
+      el.classList.add('swap');
+    });
   }
 
   document.querySelector('.tabs').addEventListener('click', e => {
     const b = e.target.closest('button[data-tab]');
     if (!b || b.dataset.tab === db.tab) return;
     db.tab = b.dataset.tab;
+    picked = null;
     save();
+    $('#face2').scrollTop = 0;
     renderHome(true);
   });
 
   $('#list').addEventListener('click', e => {
-    if (e.target.closest('#make')) return openFlow('create', db.tab);
-    const ed = e.target.closest('[data-edit]');
-    if (ed) return openSheet(ed.dataset.edit, true);
     const item = e.target.closest('.item');
-    if (item) openSheet(item.dataset.id);
+    if (!item) return;
+    if (e.target.closest('[data-more]')) return openSheet(item.dataset.id);
+    openReady(item.dataset.id);
   });
-
-  $('#quick').addEventListener('click', () => openFlow('quick'));
+  const newGoal = () => (db.tab === 'recent' ? openFlow('quick') : openFlow('create', db.tab));
+  $('#pick').addEventListener('click', () => (picked ? openReady(picked) : newGoal()));
+  $('#pMore').addEventListener('click', () => picked && openSheet(picked));
+  $('#quick').addEventListener('click', newGoal);
 
   // ── 목표 만들기: 고민 → 첫 행동 → 도착점 → 중간 단계? → 확인 ──
   let flow = null;
@@ -742,7 +825,7 @@ input::placeholder { color: var(--soft); }
       middle: { name: '', min: null }, useMiddle: null, at: 0
     };
     const el = $('#flow');
-    el.classList.remove('hidden');
+    el.classList.remove('hidden', 'ready');
     renderFlow();
   }
   function flowSteps() {
@@ -854,6 +937,8 @@ input::placeholder { color: var(--soft); }
 
   $('#flow').addEventListener('click', e => {
     const t = e.target;
+    if (!flow) return;
+    if (flow.mode === 'saved') return readyClick(t);
     if (t.closest('#vMic')) return startVoice();
     if (t.closest('#vCancel')) return endVoice(false);
     if (t.closest('#vOk')) return stopVoice();
@@ -1051,7 +1136,7 @@ input::placeholder { color: var(--soft); }
     return `<div class="switch">${ART.map(n => `<img data-f="${n}" class="${n === first ? 'show' : ''}" src="sw/${n}.webp?v=3" alt="" draggable="false">`).join('')}${id ? `<button class="hit" id="${id}" aria-label="${label}"></button>` : ''}</div>`;
   }
   function frame(el, name, soft) {
-    el.querySelectorAll('.switch img').forEach(im => {
+    el.querySelectorAll('.switch > img').forEach(im => {
       im.classList.toggle('soft-in', !!soft);
       im.classList.toggle('show', im.dataset.f === name);
     });
@@ -1061,7 +1146,7 @@ input::placeholder { color: var(--soft); }
   const later = (fn, ms) => flipTimers.push(setTimeout(fn, ms));
   function setTheme(dark) {
     $('#run').classList.toggle('dark', dark);
-    document.querySelector('meta[name="theme-color"]').content = dark ? '#000000' : '#f5f5f5';
+    document.querySelector('meta[name="theme-color"]').content = dark ? '#000000' : '#d8d8d9';
     document.documentElement.style.background = document.body.style.background = dark ? '#000' : '';
   }
   // 딸깍: 먼저 기울고, 그다음 어두워진다. 끌 때는 반대 순서.
