@@ -34,6 +34,8 @@ const app=document.getElementById('app');
 let view='home',cur=null;
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}if(window.onSaved)window.onSaved()};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const GRAD=30;
+const grown=g=>g.days.length>=GRAD;
 const level=g=>Math.min(g.steps.length-1,Math.floor(g.days.length/3));
 const today=()=>new Date().toLocaleDateString('sv');
 function stamp(id){
@@ -50,22 +52,23 @@ function tapped(id){
 function go(v,id){view=v;cur=id??null;draw();scrollTo(0,0)}
 function draw(){
   if(view==='home'){
-    app.innerHTML=(S.list.length?'':'<h2>작게 시작할 것 하나.</h2>')+
-      S.list.map(g=>{const done=g.days.includes(today());return `<div class="card"><button class="goal" data-id="${g.id}"><small>${esc(g.name)} · ${g.time}</small><span>${esc(g.steps[level(g)])}</span></button>${g.days.length?`<div class="dots" aria-label="도장 ${g.days.length}개">${'●'.repeat(Math.min(g.days.length,30))}</div>`:''}<button class="stamp sub" data-id="${g.id}"${done?' disabled':''}>${done?'오늘 도장 찍음':'했어 ✓'}</button></div>`}).join('')+
-      '<button id="add">목표 추가</button>';
+    app.innerHTML=(S.list.length?'':'<h2>일상에 들일 것 하나.</h2>')+
+      S.list.map(g=>{if(grown(g))return `<div class="card"><button class="goal" data-id="${g.id}"><small>${esc(g.name)}</small><span>이제 그냥 일상.</span></button><p class="note">알림은 안 보내요.</p><button class="again sub" data-id="${g.id}">다시 알려줘</button></div>`;const done=g.days.includes(today());return `<div class="card"><button class="goal" data-id="${g.id}"><small>${esc(g.name)} · ${g.time}</small><span>${esc(g.steps[level(g)])}</span></button>${g.days.length?`<div class="dots" aria-label="도장 ${g.days.length}개">${'●'.repeat(Math.min(g.days.length,30))}</div>`:''}<button class="stamp sub" data-id="${g.id}"${done?' disabled':''}>${done?'오늘 도장 찍음':'했어 ✓'}</button></div>`}).join('')+
+      '<button id="add">일상에 하나 들이기</button>';
     app.querySelectorAll('.goal').forEach(b=>b.onclick=()=>go('edit',+b.dataset.id));
     app.querySelectorAll('.stamp').forEach(b=>b.onclick=()=>stamp(+b.dataset.id));
+    app.querySelectorAll('.again').forEach(b=>b.onclick=()=>{const g=S.list.find(x=>x.id===+b.dataset.id);g.days=g.days.slice(0,GRAD-7);save();draw()});
     document.getElementById('add').onclick=()=>go('edit');
   }else{
     const g=S.list.find(x=>x.id===cur)||{name:'',time:'19:00',steps:[],link:''};
     const ph=['운동복 갈아입기','신발 신기','문 앞까지 나가기'];
     app.innerHTML=`<form id="f">
-      <label for="name">목표</label><input id="name" required placeholder="러닝" value="${esc(g.name)}">
+      <label for="name">일상에 들이고 싶은 것</label><input id="name" required placeholder="러닝" value="${esc(g.name)}">
       <label for="time">알림 시간</label><input id="time" type="time" required value="${g.time}">
       <label for="s0">작은 단계 (쉬운 것부터)</label>
       ${[0,1,2].map(i=>`<input id="s${i}" aria-label="단계 ${i+1}" ${i?'':'required'} placeholder="${ph[i]}" value="${esc(g.steps[i]||'')}">`).join('')}
       <label for="link">누르면 열 곳 (없으면 비워두기)</label><input id="link" type="url" placeholder="https://" value="${esc(g.link)}">
-      <p class="note">알림을 길게 눌러 ‘했어 ✓’. 도장 3개마다 다음 단계로 바뀌어요.</p>
+      <p class="note">알림을 길게 눌러 ‘했어 ✓’. 도장 3개마다 다음 단계, 30개면 일상이 된 걸로 보고 알림을 멈춰요.</p>
       <button>저장</button>
       <button type="button" class="sub" id="back">돌아가기</button>
       ${cur?'<button type="button" class="sub" id="del">지우기</button>':''}

@@ -20,8 +20,8 @@
     if (old.notifications.length) await LN.cancel({ notifications: old.notifications.map(n => ({ id: n.id })) });
     // no foreground option: the button records without showing the app
     await LN.registerActionTypes({ types: [{ id: 'STAMP', actions: [{ id: 'done', title: '했어 ✓' }] }] });
-    if (!S.list.length || !(await allowed())) return;
-    const goals = S.list.slice(0, 20);
+    const goals = S.list.filter(g => !grown(g)).slice(0, 20);
+    if (!goals.length || !(await allowed())) return;
     const days = Math.min(14, Math.floor(60 / goals.length));
     const out = [];
     const now = new Date();
@@ -58,13 +58,14 @@
   const drawBase = draw;
   draw = () => {
     drawBase();
-    if (view !== 'home' || !S.list.length) return;
+    const first = S.list.find(g => !grown(g));
+    if (view !== 'home' || !first) return;
     const b = document.createElement('button');
     b.className = 'sub';
     b.textContent = '5초 뒤 알림 받아보기';
     b.onclick = async () => {
       if (!(await allowed())) { b.textContent = '설정에서 알림을 켜줘'; return; }
-      await LN.schedule({ notifications: [note(1, S.list[0], new Date(Date.now() + 5000))] });
+      await LN.schedule({ notifications: [note(1, first, new Date(Date.now() + 5000))] });
       b.textContent = '홈 화면으로 나가서 기다려';
     };
     app.appendChild(b);
