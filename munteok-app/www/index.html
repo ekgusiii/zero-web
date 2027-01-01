@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>문턱</title>
 <meta name="claude:search" content="생각난 것을 적고 관련된 작은 행동 하나를 해서 일상에 자연스럽게 자리 잡게 하는 작은 웹 앱. 할 때마다 문턱이 낮아진다.">
 <style>
@@ -10,7 +10,7 @@
 @media (prefers-color-scheme:dark){:root{--bg:#161614;--ink:#eeece6;--sub:#928f86;--line:#33322e;--acc:#ff6b42}}
 *{box-sizing:border-box;margin:0;padding:0}
 body{background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,sans-serif;line-height:1.5;word-break:keep-all}
-main{max-width:420px;margin:0 auto;padding:28px 24px 48px}
+main{max-width:420px;margin:0 auto;padding:calc(28px + env(safe-area-inset-top)) 24px calc(48px + env(safe-area-inset-bottom))}
 header{display:flex;justify-content:space-between;color:var(--sub);font-size:13px}
 button,input{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none}

@@ -3,7 +3,7 @@
   const C = window.Capacitor;
   if (!C || !C.isNativePlatform || !C.isNativePlatform()) return;
   const LN = C.Plugins.LocalNotifications;
-  const note = (id, at) => ({ id, title: '문턱', body: '뭐 생각났어? 하나만.', actionTypeId: 'MUNTEOK', schedule: { at } });
+  const note = (id, at) => ({ id, title: '문턱', body: '뭐 생각났어? 길게 눌러 한 줄.', actionTypeId: 'MUNTEOK', schedule: { at } });
 
   LN.addListener('localNotificationActionPerformed', e => {
     const v = (e.inputValue || '').trim();
