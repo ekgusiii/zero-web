@@ -67,7 +67,7 @@ const dots=n=>`<div class="grid" role="img" aria-label="도장 ${n}개">${Array.
 function stamp(id){
   const g=find(id);
   if(!g)return;
-  if(!done(g)){g.days.push(today());save()}
+  if(!grown(g)){g.days.push(today());save()}
   go(grown(g)?'quiet':'stamp',id);
 }
 function tapped(id){
@@ -100,7 +100,7 @@ function draw(){
     const back=away(g);
     app.innerHTML=`<button class="meta" id="edit">${esc(g.name)} · ${g.time} · 고치기</button><h2>${back?'다시 시작해도 괜찮아요.':esc(line(g))}</h2>${back?`<p>${esc(line(g))}</p>`:''}<div class="mid">${art(g)}</div>${back?'<button class="btn" id="did">했어</button>':'<button class="round" id="did">했어</button>'}<div style="margin-top:24px">${others(g)}</div>`;
   }else if(shown==='stamp'){
-    app.innerHTML=`<h2>오늘의 한 번,<br>기록했어요.</h2><div class="mid">${ART.check}</div><div class="count"><button class="link" id="edit" style="min-height:0">${esc(g.name)} · 고치기</button><span>${g.days.length} / ${GRAD}</span></div>${dots(g.days.length)}${others(g)}`;
+    app.innerHTML=`<h2>오늘의 한 번,<br>기록했어요.</h2><div class="mid">${ART.check}</div><div class="count"><button class="link" id="edit" style="min-height:0">${esc(g.name)} · 고치기</button><span>${g.days.length} / ${GRAD}</span></div>${dots(g.days.length)}<button class="btn line" id="did" style="margin:0 0 20px">한 번 더 했어</button>${others(g)}`;
   }else{
     app.innerHTML=`<h2>이제 익숙해졌나 봐요.<br>알림은 여기까지 할게요.</h2><div class="mid">${ART.door}</div><button class="btn line" id="again">다시 알려줘</button><div style="margin-top:24px">${others(g)}</div>`;
   }
