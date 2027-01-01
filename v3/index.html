@@ -34,19 +34,14 @@ button:focus-visible, input[type=range]:focus-visible { outline: 2px solid var(-
 
 
 /* 손: 화면 뒤에 하나만 있고, 화면이 바뀌면 오르내린다. --y는 기준점이 놓일 높이 */
-.hand { position: fixed; z-index: -1; left: 50%; top: 0; width: var(--w); aspect-ratio: 750 / 1700; margin-left: calc(var(--w) * -.5); transform-origin: 50% 90%; pointer-events: none; transition: transform .6s cubic-bezier(.22, 1.1, .36, 1); transform: translateY(120vh); }
-.hand img { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
-.hand img.on { opacity: 1; filter: drop-shadow(26px 22px 30px rgba(40, 60, 100, .3)); }
+.hand { position: fixed; z-index: -1; left: 50%; top: 0; width: var(--w); aspect-ratio: 750 / 1700; margin-left: calc(var(--w) * -.5); transform-origin: 50% 90%; pointer-events: none; transform: translateY(120vh); will-change: transform; }
+/* 장면 그림은 전부 미리 그려둔다. 안 보이는 장면도 0이 아니라 .001이라야 바뀌는 순간 깜빡이지 않는다 */
+.hand img { position: absolute; inset: 0; width: 100%; height: 100%; opacity: .001; will-change: opacity; filter: drop-shadow(26px 22px 30px rgba(40, 60, 100, .3)); }
+.hand img.on { opacity: 1; }
+/* 도착하는 자리만 적는다. 움직임은 아래 place()가 지금 위치에서 이어서 만든다 */
 .hand.home { transform: translateY(120vh) rotate(-3deg); }  /* 첫 화면에서는 손을 숨긴다 */
-.hand.ask  { transform: translateY(calc(68vh - var(--w) * .944)) rotate(-3deg); animation: peek 1.5s .15s backwards; }
+.hand.ask  { transform: translateY(calc(68vh - var(--w) * .944)) rotate(-3deg); }
 .hand.ask.low { transform: translateY(calc(84vh - var(--w) * .944)) rotate(-3deg); }  /* 시간 화면: 글자를 가리지 않게 낮게 */
-/* 슬-쩍! 손끝만 살금살금 내밀고, 잠깐 멈췄다가, 쑥 */
-@keyframes peek {
-  0% { transform: translateY(calc(104vh - var(--w) * .944)) rotate(-3deg); animation-timing-function: cubic-bezier(.4, 0, .2, 1); }
-  40%, 62% { transform: translateY(calc(93vh - var(--w) * .944)) rotate(-5deg); animation-timing-function: cubic-bezier(.3, 0, .2, 1); }
-  82% { transform: translateY(calc(66vh - var(--w) * .944)) rotate(-2deg); }
-  100% { transform: translateY(calc(68vh - var(--w) * .944)) rotate(-3deg); }
-}
 .hand.run  { transform: translateY(calc(max(23vh, var(--top) + 168px) - var(--w) * .056)) translateX(-2.5%) rotate(1.5deg); }
 .hand.end  { transform: translateY(calc(46vh - var(--w) * .944)) rotate(0deg); }
 
@@ -84,7 +79,10 @@ form .pill { margin-top: 26px; }
 .pick button { flex: 1; max-width: 190px; display: flex; flex-direction: column; align-items: center; }
 .pick .pill { padding: 0 20px; display: flex; align-items: center; justify-content: center; }
 .pick button:active .pill { transform: scale(.95); }
-.pick img { flex: none; width: 126%; margin-top: 26px; filter: drop-shadow(12px 12px 14px rgba(46, 66, 104, .26)); }
+.pick img, .ghost { filter: drop-shadow(12px 12px 14px rgba(46, 66, 104, .26)); }
+.pick img { flex: none; width: 126%; margin-top: 26px; animation: rise .6s cubic-bezier(.22, 1.1, .36, 1) backwards; }
+@keyframes rise { from { transform: translateY(75vh); } }
+.ghost { position: fixed; z-index: -1; pointer-events: none; }
 
 /* 몇 분? */
 #mins { margin-top: 18px; font-family: var(--serif); font-size: 84px; line-height: 1.15; letter-spacing: -.04em; }
@@ -107,7 +105,7 @@ form .pill { margin-top: 26px; }
 @keyframes in { from { opacity: 0; transform: translateY(8px); } }
 .bump img.on { animation: bump .32s ease-out; }
 @keyframes bump { 0%, 100% { transform: none; } 35% { transform: translateY(7px) rotate(-1.2deg); } 70% { transform: rotate(.6deg); } }
-@media (prefers-reduced-motion: reduce) { .in, .bump img.on { animation: none; } .hand, .hand.ask { transition: none; animation: none; } }
+@media (prefers-reduced-motion: reduce) { .in, .bump img.on { animation: none; } .pick img { animation: none; } }
 </style>
 </head>
 <body>
@@ -199,17 +197,56 @@ form .pill { margin-top: 26px; }
   const hand = $('#hand');
   hand.innerHTML = FRAMES.map(f => `<img data-f="${f}" src="hand/${f}.webp?v=3" alt="" draggable="false" decoding="async">`).join('');
   const pose = f => hand.querySelectorAll('img').forEach(i => i.classList.toggle('on', i.dataset.f === f));
-  const place = c => { hand.className = 'hand ' + c; };
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  // 안 보이던 손이 나올 때: 원래 버전의 무심하고 빠른 움직임
+  const POP = { duration: 600, easing: 'cubic-bezier(.22, 1.1, .36, 1)' };
+  // 손은 항상 지금 보이는 자리에서 출발한다. 움직이는 중에 화면이 바뀌어도 튀지 않는다
+  function place(c) {
+    const name = ('hand ' + c).trim();
+    if (hand.className.replace(' bump', '') === name) return;
+    const st = getComputedStyle(hand), running = hand.getAnimations();
+    const lift = parseFloat(String(st.translate).split(' ')[1]) || 0;  // 흔드는 중이면 그만큼 떠 있다
+    const now = new DOMMatrix(st.transform); now.f += lift;
+    const from = now.toString(), y = now.f, w = hand.offsetWidth;
+    const open = !!hand.querySelector('img.on:not([data-f="00"])');
+    const hidden = y + w * (open ? .056 : .944) >= innerHeight;
+    running.forEach(a => a.cancel());
+    hand.className = name;
+    if (calm.matches || !hand.animate) return;
+    if (hidden && c.startsWith('ask')) pose('00');
+    const to = getComputedStyle(hand).transform;
+    const leaving = c === 'home' || c === '';
+    if (hidden && leaving && y + 1 >= innerHeight) return;
+    // 가던 중이면 멈칫하지 않게 바로 이어 가고, 서 있었으면 부드럽게 출발한다
+    hand.animate([{ transform: from }, { transform: to }], hidden && !leaving ? POP : { duration: 900, easing: running.length ? 'cubic-bezier(.2, .6, .2, 1)' : 'cubic-bezier(.45, 0, .15, 1)' });
+    if (c === 'end') cheer();
+  }
+  // 아싸! 아자아자! 주먹을 살짝 당겼다가 위아래로 세 번
+  function cheer() {
+    const ease = 'cubic-bezier(.45, 0, .55, 1)';
+    hand.animate([0, 4, -10, 2, -10, 2, -8, 0].map((v, i) => ({ translate: `0 ${v}vh`, rotate: `${i && i < 7 ? (v < 0 ? 3 : -2) : 0}deg`, easing: ease })), { duration: 1700, delay: 600 });
+  }
   const again = (el, c) => { el.classList.remove(c); void el.offsetWidth; el.classList.add(c); };
   pose('00');
 
   const SCREENS = ['home', 'again', 'first', 'last', 'mid', 'more', 'time', 'run'];
   const PLACE = { home: 'home', first: 'ask', last: 'ask', more: 'ask', time: 'ask low', again: '', mid: '', run: 'run' };
   let at = 'home';
+  // 둘/셋 고르는 화면의 손은 화면이 바뀌어도 사라지지 않고 내려가며 들어간다
+  function leaveMid() {
+    if (calm.matches || !hand.animate) return;
+    document.querySelectorAll('.pick img').forEach(img => {
+      const r = img.getBoundingClientRect(), g = img.cloneNode();
+      g.className = 'ghost';
+      Object.assign(g.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
+      document.body.append(g);
+      g.animate([{ transform: 'none' }, { transform: `translateY(${innerHeight - r.top + 60}px)` }], { duration: 600, easing: 'cubic-bezier(.45, 0, .55, 1)', fill: 'forwards' }).onfinish = () => g.remove();
+    });
+  }
   function show(id) {
+    if (at === 'mid' && id !== 'mid') leaveMid();
     SCREENS.forEach(s => $('#' + s).classList.toggle('hidden', s !== id));
     at = id; place(PLACE[id]); window.scrollTo(0, 0);
-    if (id !== 'run') pose('00');
     const first = $('#' + id).querySelector('.line');
     if (first && id !== 'home') first.focus({ preventScroll: true });
   }
@@ -317,7 +354,7 @@ form .pill { margin-top: 26px; }
     [from + '1', from + '2', me.left + '0'].forEach((f, i) => setTimeout(() => {
       if (run !== me) return;
       pose(f);
-      if (i === 2) { place(me.left ? 'run' : 'end'); again(hand, 'bump'); paintRun(); setTimeout(() => { me.busy = false; }, 250); }
+      if (i === 2) { place(me.left ? 'run' : 'end'); if (me.left) again(hand, 'bump'); paintRun(); setTimeout(() => { me.busy = false; }, 250); }
     }, 70 * i));
   };
   $('#rQuit').onclick = () => { run = null; clearInterval(tick); save(); goHome(); };
