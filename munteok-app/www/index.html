@@ -15,7 +15,10 @@ input{width:100%;height:48px;border:1px solid #d6d2c8;border-radius:12px;backgro
 input+input{margin-top:8px}
 button{width:100%;min-height:50px;border:0;border-radius:14px;font:inherit;font-weight:600;background:#1d1d1b;color:#fff;margin-top:12px}
 button.sub{background:#e4e1d9;color:#1d1d1b}
-button.goal{display:block;text-align:left;background:#fff;color:#1d1d1b;padding:16px 18px;margin:0 0 10px}
+.card{background:#fff;border-radius:18px;padding:16px 18px;margin-bottom:12px}
+button.goal{display:block;text-align:left;background:none;color:#1d1d1b;padding:0;margin:0;min-height:0}
+.dots{font-size:12px;letter-spacing:4px;margin-top:8px;overflow-wrap:anywhere}
+button:disabled{color:#66635c}
 .goal small{display:block;font-weight:400;color:#66635c;font-size:14px}
 .goal span{display:block;font-size:21px}
 p.note{font-size:14px;color:#66635c}
@@ -33,20 +36,25 @@ const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}if(windo
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const level=g=>Math.min(g.steps.length-1,Math.floor(g.days.length/3));
 const today=()=>new Date().toLocaleDateString('sv');
-function tapped(id){
+function stamp(id){
   const g=S.list.find(x=>x.id===id);
   if(!g)return;
   if(!g.days.includes(today())){g.days.push(today());save()}
   go('home');
-  if(g.link)window.open(g.link,'_blank');
+}
+function tapped(id){
+  const g=S.list.find(x=>x.id===id);
+  go('home');
+  if(g&&g.link)window.open(g.link,'_blank');
 }
 function go(v,id){view=v;cur=id??null;draw();scrollTo(0,0)}
 function draw(){
   if(view==='home'){
     app.innerHTML=(S.list.length?'':'<h2>작게 시작할 것 하나.</h2>')+
-      S.list.map(g=>`<button class="goal" data-id="${g.id}"><small>${esc(g.name)} · ${g.time}</small><span>${esc(g.steps[level(g)])}</span></button>`).join('')+
+      S.list.map(g=>{const done=g.days.includes(today());return `<div class="card"><button class="goal" data-id="${g.id}"><small>${esc(g.name)} · ${g.time}</small><span>${esc(g.steps[level(g)])}</span></button>${g.days.length?`<div class="dots" aria-label="도장 ${g.days.length}개">${'●'.repeat(Math.min(g.days.length,30))}</div>`:''}<button class="stamp sub" data-id="${g.id}"${done?' disabled':''}>${done?'오늘 도장 찍음':'했어 ✓'}</button></div>`}).join('')+
       '<button id="add">목표 추가</button>';
     app.querySelectorAll('.goal').forEach(b=>b.onclick=()=>go('edit',+b.dataset.id));
+    app.querySelectorAll('.stamp').forEach(b=>b.onclick=()=>stamp(+b.dataset.id));
     document.getElementById('add').onclick=()=>go('edit');
   }else{
     const g=S.list.find(x=>x.id===cur)||{name:'',time:'19:00',steps:[],link:''};
@@ -57,7 +65,7 @@ function draw(){
       <label for="s0">작은 단계 (쉬운 것부터)</label>
       ${[0,1,2].map(i=>`<input id="s${i}" aria-label="단계 ${i+1}" ${i?'':'required'} placeholder="${ph[i]}" value="${esc(g.steps[i]||'')}">`).join('')}
       <label for="link">누르면 열 곳 (없으면 비워두기)</label><input id="link" type="url" placeholder="https://" value="${esc(g.link)}">
-      <p class="note">알림을 누른 날이 3일 쌓이면 다음 단계로 바뀌어요.</p>
+      <p class="note">알림을 길게 눌러 ‘했어 ✓’. 도장 3개마다 다음 단계로 바뀌어요.</p>
       <button>저장</button>
       <button type="button" class="sub" id="back">돌아가기</button>
       ${cur?'<button type="button" class="sub" id="del">지우기</button>':''}

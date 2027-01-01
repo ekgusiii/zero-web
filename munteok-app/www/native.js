@@ -5,7 +5,7 @@
 
   const note = (id, g, at) => ({
     id, title: g.name, body: g.steps[level(g)],
-    extra: { goal: g.id }, schedule: { at }
+    actionTypeId: 'STAMP', extra: { goal: g.id }, schedule: { at }
   });
 
   async function allowed() {
@@ -18,6 +18,8 @@
   async function plan() {
     const old = await LN.getPending();
     if (old.notifications.length) await LN.cancel({ notifications: old.notifications.map(n => ({ id: n.id })) });
+    // no foreground option: the button records without showing the app
+    await LN.registerActionTypes({ types: [{ id: 'STAMP', actions: [{ id: 'done', title: '했어 ✓' }] }] });
     if (!S.list.length || !(await allowed())) return;
     const goals = S.list.slice(0, 20);
     const days = Math.min(14, Math.floor(60 / goals.length));
@@ -41,7 +43,16 @@
 
   LN.addListener('localNotificationActionPerformed', e => {
     const id = e.notification && e.notification.extra && e.notification.extra.goal;
-    if (id) tapped(id);
+    if (!id) return;
+    if (e.actionId === 'done') stamp(id);
+    else if (e.actionId === 'tap') tapped(id);
+  });
+
+  // redraw and reschedule when the app comes back (new day, new step)
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible') return;
+    if (view === 'home') draw();
+    replan();
   });
 
   const drawBase = draw;
