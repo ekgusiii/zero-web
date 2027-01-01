@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>문턱</title>
+<meta name="claude:search" content="생각난 것을 적고 관련된 작은 행동 하나를 해서 일상에 자연스럽게 자리 잡게 하는 작은 웹 앱. 할 때마다 문턱이 낮아진다.">
+<style>
+:root{--bg:#f3f1ec;--ink:#1b1b19;--sub:#7c7a73;--line:#d8d5cc;--acc:#e4572e}
+@media (prefers-color-scheme:dark){:root{--bg:#161614;--ink:#eeece6;--sub:#928f86;--line:#33322e;--acc:#ff6b42}}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,sans-serif;line-height:1.5;word-break:keep-all}
+main{max-width:420px;margin:0 auto;padding:28px 24px 48px}
+header{display:flex;justify-content:space-between;color:var(--sub);font-size:13px}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+h1{font-size:26px;letter-spacing:-.02em;margin:36px 0 8px}
+p.s{color:var(--sub);font-size:14px}
+.pick{display:block;width:100%;text-align:left;padding:18px 0;border-bottom:1px solid var(--line);font-size:17px}
+.pick small{display:block;color:var(--sub);font-size:13px}
+input{width:100%;background:none;border:0;border-bottom:1px solid var(--ink);padding:10px 0;margin-top:14px;font-size:16px;border-radius:0}
+.main{display:block;width:100%;margin-top:28px;padding:16px;border-radius:99px;background:var(--ink);color:var(--bg);font-weight:600}
+.ghost{display:block;margin:12px auto 0;padding:8px;color:var(--sub);font-size:14px}
+.stage{position:relative;height:250px;margin-top:24px;border-bottom:2px solid var(--ink)}
+.bar{position:absolute;left:12%;right:12%;height:8px;border-radius:9px;background:var(--acc);transition:bottom .7s cubic-bezier(.3,1.6,.5,1)}
+.bar:before,.bar:after{content:"";position:absolute;top:8px;width:2px;height:var(--h);background:var(--ink)}
+.bar:before{left:6px}.bar:after{right:6px}
+.step{font-size:24px;font-weight:700;margin-top:24px;letter-spacing:-.02em}
+ol{list-style:none;margin-top:40px;font-size:14px;color:var(--sub)}
+li{padding:8px 0;border-bottom:1px solid var(--line)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}.chips button{border:1px solid var(--line);border-radius:99px;padding:10px 15px;font-size:15px}
+.dots{color:var(--acc);letter-spacing:2px}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+const K="munteok2",A=["검색해보기","관련 앱 켜기","영상 하나 보기","한 줄 적어두기","하나 저장하기"];
+let S={list:[]},view="home",cur=0,last="";
+try{
+ const o=JSON.parse(localStorage.getItem(K));
+ if(o)S=o;else{const p=JSON.parse(localStorage.getItem("munteok1"));
+  if(p)S.list=Object.entries(p.goals).filter(([n,g])=>g.done.length).map(([n,g])=>({n,done:g.done}))}
+}catch(e){}
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
+const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const app=document.getElementById("app"),q=i=>document.getElementById(i);
+const dots=n=>`<span class="dots">${"●".repeat(Math.min(n,12))}${n>12?"+":""}</span>`;
+function go(v){view=v;draw();scrollTo(0,0)}
+function draw(){
+ const t=S.list[cur];
+ if(view==="home"){
+  app.innerHTML=`<header><span>문턱</span></header><h1>지금 뭐가<br>생각났어?</h1>
+  <input id="g" placeholder="예: 동아리, 영어, 러닝" aria-label="생각난 것"><button class="main" id="add">이거</button>
+  <div style="margin-top:32px">${S.list.map((x,i)=>`<button class="pick" data-i="${i}">${esc(x.n)}<small>${dots(x.done.length)||"아직"}</small></button>`).join("")}</div>`;
+  const add=()=>{const n=q("g").value.trim();if(!n)return;let i=S.list.findIndex(x=>x.n===n);
+   if(i<0){S.list.unshift({n,done:[]});i=0;save()}cur=i;go("act")};
+  q("add").onclick=add;q("g").onkeydown=e=>{if(e.key==="Enter"&&!e.isComposing)add()};
+  app.querySelectorAll(".pick").forEach(b=>b.onclick=()=>{cur=+b.dataset.i;go("act")});
+  return;
+ }
+ const h=Math.max(200-t.done.length*18,16);
+ const head=`<header><button id="back">← ${esc(t.n)}</button><span>${t.done.length}번</span></header>
+ <div class="stage"><div class="bar" style="--h:${view==="done"?Math.min(h+18,200):h}px;bottom:${view==="done"?Math.min(h+18,200):h}px"></div></div>`;
+ const log=`<ol>${t.done.slice().reverse().map(x=>`<li>${esc(x.t)}</li>`).join("")}</ol>`;
+ if(view==="done"){
+  app.innerHTML=head+`<div class="step">했다.</div><p class="s">문턱이 조금 낮아졌어.</p><button class="main" id="home">닫기</button>`+log;
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{const b=app.querySelector(".bar");b.style.bottom=h+"px";b.style.setProperty("--h",h+"px")}));
+  q("home").onclick=()=>go("home");
+ }else{
+  const prev=[...new Set(t.done.map(x=>x.t).reverse())].slice(0,2);
+  app.innerHTML=head+`<div class="step">관련된 거 하나만.</div>
+  <div class="chips">${[...new Set([...prev,...A])].slice(0,5).map(x=>`<button>${esc(x)}</button>`).join("")}</div>
+  <input id="n" placeholder="직접 쓰기" aria-label="직접 쓰기"><button class="main" id="ok">했어</button>`+log;
+  const done=v=>{t.done.push({t:v,d:new Date().toDateString()});S.list.splice(cur,1);S.list.unshift(t);cur=0;save();go("done")};
+  app.querySelectorAll(".chips button").forEach(b=>b.onclick=()=>{q("n").value=b.textContent});
+  q("ok").onclick=()=>{const v=q("n").value.trim();if(v)done(v);else q("n").focus()};
+ }
+ q("back").onclick=()=>go("home");
+}
+draw();
+</script>
+<script src="native.js"></script>
+</body>
+</html>
