@@ -35,9 +35,7 @@ button:focus-visible, input[type=range]:focus-visible { outline: 2px solid var(-
 
 /* 손: 화면 뒤에 하나만 있고, 화면이 바뀌면 오르내린다. --y는 기준점이 놓일 높이 */
 .hand { position: fixed; z-index: -1; left: 50%; top: 0; width: var(--w); aspect-ratio: 750 / 1700; margin-left: calc(var(--w) * -.5); transform-origin: 50% 90%; pointer-events: none; transform: translateY(120vh); will-change: transform; filter: drop-shadow(26px 22px 30px rgba(40, 60, 100, .3)); }
-/* 장면 그림은 전부 미리 그려둔다. 안 보이는 장면도 0이 아니라 .001이라야 바뀌는 순간 깜빡이지 않는다 */
-.hand img { position: absolute; inset: 0; width: 100%; height: 100%; opacity: .001; }
-.hand img.on { opacity: 1; }
+.hand canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 /* 도착하는 자리만 적는다. 움직임은 아래 place()가 지금 위치에서 이어서 만든다 */
 .hand.home { transform: translateY(120vh) rotate(-3deg); }  /* 첫 화면에서는 손을 숨긴다 */
 .hand.ask  { transform: translateY(calc(68vh - var(--w) * .944)) rotate(-3deg); }
@@ -103,9 +101,9 @@ form .pill { margin-top: 26px; }
 #rDone { margin-top: auto; }
 .in { animation: in .45s ease-out; }
 @keyframes in { from { opacity: 0; transform: translateY(8px); } }
-.bump img.on { animation: bump .32s ease-out; }
+.bump canvas { animation: bump .32s ease-out; }
 @keyframes bump { 0%, 100% { transform: none; } 35% { transform: translateY(7px) rotate(-1.2deg); } 70% { transform: rotate(.6deg); } }
-@media (prefers-reduced-motion: reduce) { .in, .bump img.on { animation: none; } .pick img { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .in, .bump canvas { animation: none; } .pick img { animation: none; } }
 </style>
 </head>
 <body>
@@ -148,8 +146,8 @@ form .pill { margin-top: 26px; }
   <div class="gap"></div>
   <h1>중간에<br>하나 더 넣을까?</h1>
   <div class="pick">
-    <button id="two"><span class="pill">둘이면 돼</span><img src="hand/20.webp?v=4" alt=""></button>
-    <button id="three"><span class="pill">셋으로 할래</span><img src="hand/30.webp?v=4" alt=""></button>
+    <button id="two"><span class="pill">둘이면 돼</span><img src="hand/20.webp?v=5" alt=""></button>
+    <button id="three"><span class="pill">셋으로 할래</span><img src="hand/30.webp?v=5" alt=""></button>
   </div>
 </section>
 
@@ -193,11 +191,26 @@ form .pill { margin-top: 26px; }
   let run = null, draft = null, tick = 0;
 
   // ── 손 ── 이름의 앞자리 = 펴진 손가락 수, 뒷자리 = 접히는 중간 장면. v1~v9 = 두 손가락이 함께 펴지는 브이
-  const VEE = ['v1', 'v2', 'v3', 'v4', 'v5', 'v6', 'v7', 'v8', 'v9', '20'];
+  const VEE = [...Array.from({ length: 17 }, (_, i) => 'v' + (i + 1)), '20'];
   const FRAMES = ['30', '31', '32', '20', '21', '22', '10', '11', '12', '00', ...VEE.slice(0, -1)];
   const hand = $('#hand');
-  hand.innerHTML = FRAMES.map(f => `<img data-f="${f}" src="hand/${f}.webp?v=4" alt="" draggable="false" decoding="sync">`).join('');
-  const pose = f => hand.querySelectorAll('img').forEach(i => i.classList.toggle('on', i.dataset.f === f));
+  // 그림은 캔버스 한 장에 바꿔 그린다. 미리 풀어둔 그림이라 바뀌는 순간 끊기지 않는다
+  const cv = document.createElement('canvas');
+  cv.width = 750; cv.height = 1700; hand.append(cv);
+  const ctx = cv.getContext('2d'), art = {};
+  let cur = '00';
+  const draw = () => { if (!art[cur]) return; ctx.clearRect(0, 0, 750, 1700); ctx.drawImage(art[cur], 0, 0); };
+  const pose = f => { cur = f; draw(); };
+  const ready = Promise.all(FRAMES.map(f => new Promise(done => {
+    const img = new Image();
+    img.onload = async () => {
+      art[f] = window.createImageBitmap ? await createImageBitmap(img).catch(() => img) : img;
+      if (f === cur) draw();
+      done();
+    };
+    img.onerror = done;
+    img.src = `hand/${f}.webp?v=5`;
+  })));
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   // 안 보이던 손이 나올 때: 원래 버전의 무심하고 빠른 움직임
   const POP = { duration: 600, easing: 'cubic-bezier(.22, 1.1, .36, 1)' };
@@ -209,7 +222,7 @@ form .pill { margin-top: 26px; }
     const lift = parseFloat(String(st.translate).split(' ')[1]) || 0;  // 흔드는 중이면 그만큼 떠 있다
     const now = new DOMMatrix(st.transform); now.f += lift;
     const from = now.toString(), y = now.f, w = hand.offsetWidth;
-    const open = !!hand.querySelector('img.on:not([data-f="00"])');
+    const open = cur !== '00';
     const hidden = y + w * (open ? .056 : .944) >= innerHeight;
     running.forEach(a => a.cancel());
     hand.className = name;
@@ -228,7 +241,6 @@ form .pill { margin-top: 26px; }
     hand.animate([0, 4, -10, 2, -10, 2, -8, 0].map((v, i) => ({ translate: `0 ${v}vh`, rotate: `${i && i < 7 ? (v < 0 ? 3 : -2) : 0}deg`, easing: ease })), { duration: 1700, delay: 600 });
   }
   const again = (el, c) => { el.classList.remove(c); void el.offsetWidth; el.classList.add(c); };
-  hand.querySelectorAll('img').forEach(i => { if (i.decode) i.decode().catch(() => {}); });
   pose('00');
 
   const SCREENS = ['home', 'again', 'first', 'last', 'mid', 'more', 'time', 'run'];
@@ -319,7 +331,22 @@ form .pill { margin-top: 26px; }
     // 주먹이 올라오면서 둘이면 브이로 한 번에, 셋이면 하나, 둘, 셋 펴진다
     const me = run, vee = me.left === 2;
     const up = vee ? VEE : ['12', '11', '10', '22', '21', '20', '32', '31', '30'].slice(0, me.left * 3);
-    up.forEach((f, i) => setTimeout(() => { if (run === me) { pose(f); if (i === up.length - 1) me.busy = false; } }, vee ? 420 + i * 34 : 180 + i * 60));
+    if (vee) {
+      // 손이 거의 다 올라온 다음, 한 번에 촥. 화면 갱신에 맞춰 넘긴다
+      Promise.all([ready, new Promise(r => setTimeout(r, 640))]).then(() => {
+        let t0 = 0;
+        const step = now => {
+          if (run !== me) return;
+          t0 = t0 || now;
+          const i = Math.min(VEE.length - 1, Math.floor((now - t0) / 22));
+          pose(VEE[i]);
+          if (i < VEE.length - 1) requestAnimationFrame(step); else me.busy = false;
+        };
+        requestAnimationFrame(step);
+      });
+      return;
+    }
+    up.forEach((f, i) => setTimeout(() => { if (run === me) { pose(f); if (i === up.length - 1) me.busy = false; } }, 180 + i * 60));
   }
 
   // ── 세기 ──
