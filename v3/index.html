@@ -38,7 +38,15 @@ button:focus-visible, input[type=range]:focus-visible { outline: 2px solid var(-
 .hand img { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
 .hand img.on { opacity: 1; filter: drop-shadow(26px 22px 30px rgba(40, 60, 100, .3)); }
 .hand.home { transform: translateY(120vh) rotate(-3deg); }  /* 첫 화면에서는 손을 숨긴다 */
-.hand.ask  { transform: translateY(calc(84vh - var(--w) * .944)) rotate(-3deg); }
+.hand.ask  { transform: translateY(calc(68vh - var(--w) * .944)) rotate(-3deg); animation: peek 1.5s .15s backwards; }
+.hand.ask.low { transform: translateY(calc(84vh - var(--w) * .944)) rotate(-3deg); }  /* 시간 화면: 글자를 가리지 않게 낮게 */
+/* 슬-쩍! 손끝만 살금살금 내밀고, 잠깐 멈췄다가, 쑥 */
+@keyframes peek {
+  0% { transform: translateY(calc(104vh - var(--w) * .944)) rotate(-3deg); animation-timing-function: cubic-bezier(.4, 0, .2, 1); }
+  40%, 62% { transform: translateY(calc(93vh - var(--w) * .944)) rotate(-5deg); animation-timing-function: cubic-bezier(.3, 0, .2, 1); }
+  82% { transform: translateY(calc(66vh - var(--w) * .944)) rotate(-2deg); }
+  100% { transform: translateY(calc(68vh - var(--w) * .944)) rotate(-3deg); }
+}
 .hand.run  { transform: translateY(calc(max(23vh, var(--top) + 168px) - var(--w) * .056)) translateX(-2.5%) rotate(1.5deg); }
 .hand.end  { transform: translateY(calc(46vh - var(--w) * .944)) rotate(0deg); }
 
@@ -99,7 +107,7 @@ form .pill { margin-top: 26px; }
 @keyframes in { from { opacity: 0; transform: translateY(8px); } }
 .bump img.on { animation: bump .32s ease-out; }
 @keyframes bump { 0%, 100% { transform: none; } 35% { transform: translateY(7px) rotate(-1.2deg); } 70% { transform: rotate(.6deg); } }
-@media (prefers-reduced-motion: reduce) { .in, .bump img.on { animation: none; } .hand { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .in, .bump img.on { animation: none; } .hand, .hand.ask { transition: none; animation: none; } }
 </style>
 </head>
 <body>
@@ -196,7 +204,7 @@ form .pill { margin-top: 26px; }
   pose('00');
 
   const SCREENS = ['home', 'again', 'first', 'last', 'mid', 'more', 'time', 'run'];
-  const PLACE = { home: 'home', first: 'ask', last: 'ask', more: 'ask', time: 'ask', again: '', mid: '', run: 'run' };
+  const PLACE = { home: 'home', first: 'ask', last: 'ask', more: 'ask', time: 'ask low', again: '', mid: '', run: 'run' };
   let at = 'home';
   function show(id) {
     SCREENS.forEach(s => $('#' + s).classList.toggle('hidden', s !== id));
