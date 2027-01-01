@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>문턱</title>
+<meta name="claude:search" content="하기 어려운 일을 '이 정도는 하겠다' 싶은 행동부터 한 칸씩 올려가는 작은 웹 앱. 오늘 넘을 문턱 하나만 보여주고, 높으면 낮출 수 있다.">
+<style>
+:root{--bg:#f3f1ec;--ink:#1b1b19;--sub:#7c7a73;--line:#d8d5cc;--acc:#e4572e}
+@media (prefers-color-scheme:dark){:root{--bg:#161614;--ink:#eeece6;--sub:#928f86;--line:#33322e;--acc:#ff6b42}}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,sans-serif;line-height:1.5;word-break:keep-all}
+main{max-width:420px;margin:0 auto;padding:28px 24px 48px}
+header{display:flex;justify-content:space-between;color:var(--sub);font-size:13px}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+h1{font-size:26px;letter-spacing:-.02em;margin:36px 0 8px}
+p.s{color:var(--sub);font-size:14px}
+.pick{display:block;width:100%;text-align:left;padding:18px 0;border-bottom:1px solid var(--line);font-size:17px}
+.pick small{display:block;color:var(--sub);font-size:13px}
+input{width:100%;background:none;border:0;border-bottom:1px solid var(--ink);padding:10px 0;margin-top:14px;font-size:16px;border-radius:0}
+.main{display:block;width:100%;margin-top:28px;padding:16px;border-radius:99px;background:var(--ink);color:var(--bg);font-weight:600}
+.ghost{display:block;margin:12px auto 0;padding:8px;color:var(--sub);font-size:14px}
+.stage{position:relative;height:250px;margin-top:24px;border-bottom:2px solid var(--ink)}
+.bar{position:absolute;left:12%;right:12%;height:8px;border-radius:9px;background:var(--acc);transition:bottom .7s cubic-bezier(.3,1.6,.5,1)}
+.bar:before,.bar:after{content:"";position:absolute;top:8px;width:2px;height:var(--h);background:var(--ink)}
+.bar:before{left:6px}.bar:after{right:6px}
+.step{font-size:24px;font-weight:700;margin-top:24px;letter-spacing:-.02em}
+ol{list-style:none;margin-top:40px;font-size:14px;color:var(--sub)}
+li{padding:8px 0;border-bottom:1px solid var(--line)}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+const P={
+"동아리 들어가기":["에브리타임 켜기","동아리 게시판 들어가기","눈 가는 홍보글 하나 열기","그 글 끝까지 읽기","그 글 스크랩하기","지원 방법이랑 마감일 확인하기","지원서 양식 열기","이름만 적기","한 문항에 한 줄만 쓰기","보내기"],
+"사람들과 연결되기":["링크드인 켜기","관심 가는 사람 한 명 프로필 보기","그 사람 글 하나 읽기","좋아요 하나 누르기","짧은 댓글 적어만 보기","댓글 올리기","내 소개 한 줄 고치기","연결 신청 하나 보내기"]};
+const K="munteok1";
+let S={goals:{},cur:null},view="home",msg="";
+try{S=JSON.parse(localStorage.getItem(K))||S}catch(e){}
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
+const today=()=>new Date().toDateString();
+const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const app=document.getElementById("app");
+const q=i=>document.getElementById(i);
+function on(id,f){const e=q(id);if(e)e.onclick=f}
+function draw(){
+ const g=S.goals[S.cur];
+ if(view!=="play"||!g){
+  app.innerHTML=`<header><span>문턱</span></header><h1>어떤 문턱이<br>높아 보여?</h1><p class="s">"이 정도는 하겠는데"부터 시작해.</p>
+  <div style="margin-top:20px">${[...new Set([...Object.keys(P),...Object.keys(S.goals)])].map(n=>`<button class="pick" data-n="${esc(n)}">${esc(n)}<small>${S.goals[n]?S.goals[n].done.length+"칸 넘음":"처음: "+P[n][0]}</small></button>`).join("")}</div>
+  <input id="g" placeholder="직접 쓰기: 못 하겠는 일" aria-label="못 하겠는 일"><input id="f" placeholder="이 정도는 하겠는 것" aria-label="첫 행동"><button class="main" id="add">시작</button>`;
+  app.querySelectorAll(".pick").forEach(b=>b.onclick=()=>open(b.dataset.n));
+  on("add",()=>{const n=q("g").value.trim(),f=q("f").value.trim();if(!n||!f)return;if(!S.goals[n])S.goals[n]={steps:[f],done:[]};open(n)});
+  return;
+ }
+ const i=g.done.length,step=g.steps[i],last=g.done[i-1];
+ const rest=last&&last.d===today()&&!["more","more2","low","ask"].includes(msg);
+ const h=Math.min(20+i*20,200);
+ let body;
+ if(rest)body=`<div class="step">넘었어.</div><p class="s">오늘은 여기까지여도 충분해.</p><button class="main" id="more">한 칸 더</button>`;
+ else if(!step)body=P[S.cur]&&g.steps.length===P[S.cur].length&&msg!=="more2"?
+  `<div class="step">끝까지 넘었어.</div><p class="s">못 할 것 같던 "${esc(S.cur)}", 여기까지 왔어.</p><button class="main" id="ext">더 높이기</button>`:
+  `<div class="step">다음 칸은?</div><p class="s">${last?`"${esc(last.t)}"보다 아주 조금만 더.`:""}</p><input id="n" placeholder="이 정도는 하겠는 것" aria-label="다음 행동"><button class="main" id="set">올리기</button>`;
+ else body=`<div class="step">${esc(step)}</div><p class="s">${msg==="low"?"낮췄어. 이것만.":"딱 이것만."}</p><button class="main" id="ok">넘었어</button><button class="ghost" id="low">이것도 높아</button>`;
+ app.innerHTML=`<header><button id="back">← ${esc(S.cur)}</button><span>${i}칸</span></header>
+ <div class="stage"><div class="bar" id="bar" style="--h:${h}px;bottom:${h}px"></div></div>${body}
+ <ol>${g.done.slice().reverse().map(x=>`<li>${esc(x.t)}</li>`).join("")}</ol>`;
+ on("back",()=>{view="home";msg="";draw()});
+ on("ok",()=>{g.done.push({t:step,d:today()});msg="";save();draw();scrollTo(0,0)});
+ on("more",()=>{msg="more";draw()});
+ on("ext",()=>{msg="more2";draw()});
+ on("set",()=>{const v=q("n").value.trim();if(!v)return;g.steps.push(v);msg="more";save();draw()});
+ on("low",()=>{msg="ask";app.querySelector(".step").textContent="더 작게 하면?";
+  q("ok").insertAdjacentHTML("beforebegin",`<input id="s" placeholder="예: 폰만 켜기" aria-label="더 작은 행동">`);
+  q("low").remove();const b=q("ok");b.textContent="낮추기";
+  b.onclick=()=>{const v=q("s").value.trim();if(!v)return;g.steps.splice(i,0,v);msg="low";save();draw()}});
+}
+function open(n){if(!S.goals[n])S.goals[n]={steps:[...P[n]],done:[]};S.cur=n;view="play";msg="";save();draw();scrollTo(0,0)}
+draw();
+</script>
+</body>
+</html>
