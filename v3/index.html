@@ -333,12 +333,12 @@ form .pill { margin-top: 26px; }
     const up = vee ? VEE : ['12', '11', '10', '22', '21', '20', '32', '31', '30'].slice(0, me.left * 3);
     if (vee) {
       // 손이 거의 다 올라온 다음, 한 번에 촥. 화면 갱신에 맞춰 넘긴다
-      Promise.all([ready, new Promise(r => setTimeout(r, 640))]).then(() => {
+      Promise.all([ready, new Promise(r => setTimeout(r, 540))]).then(() => {
         let t0 = 0;
         const step = now => {
           if (run !== me) return;
           t0 = t0 || now;
-          const i = Math.min(VEE.length - 1, Math.floor((now - t0) / 22));
+          const i = Math.min(VEE.length - 1, Math.floor((now - t0) / 15));
           pose(VEE[i]);
           if (i < VEE.length - 1) requestAnimationFrame(step); else me.busy = false;
         };
