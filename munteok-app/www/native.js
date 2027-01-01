@@ -4,7 +4,7 @@
   const LN = C.Plugins.LocalNotifications;
 
   const note = (id, g, at) => ({
-    id, title: g.name, body: g.steps[level(g)],
+    id, title: g.name, body: line(g),
     actionTypeId: 'STAMP', extra: { goal: g.id }, schedule: { at }
   });
 
@@ -51,6 +51,7 @@
   // redraw and reschedule when the app comes back (new day, new step)
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState !== 'visible') return;
+    if (view === 'stamp') view = 'home';
     if (view === 'home') draw();
     replan();
   });
@@ -61,7 +62,8 @@
     const first = S.list.find(g => !grown(g));
     if (view !== 'home' || !first) return;
     const b = document.createElement('button');
-    b.className = 'sub';
+    b.className = 'link';
+    b.style.textAlign = 'center';
     b.textContent = '5초 뒤 알림 받아보기';
     b.onclick = async () => {
       if (!(await allowed())) { b.textContent = '설정에서 알림을 켜줘'; return; }
